@@ -19,6 +19,7 @@ export function sanitizeRandom(raw: unknown): RandConfig {
   }
   if (!KINDS.some((k) => k.id === out.kind)) out.kind = DEFAULT_RANDOM.kind;
   if (out.layout !== "block" && out.layout !== "lines") out.layout = DEFAULT_RANDOM.layout;
+  if (out.target !== "this" && out.target !== "new") out.target = DEFAULT_RANDOM.target;
   return out as unknown as RandConfig;
 }
 
@@ -30,6 +31,15 @@ export function loadRandom(): RandConfig {
     /* NOTE: storage blocked or corrupt JSON: the defaults */
   }
   return { ...DEFAULT_RANDOM };
+}
+
+/* NOTE: has the Random dialog been set up (and its Generate pressed) before? */
+export function hasSavedRandom(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
 }
 
 export function saveRandom(c: RandConfig): void {

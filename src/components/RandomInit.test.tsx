@@ -36,6 +36,20 @@ describe("RandomScreen", () => {
     expect(onGenerate.mock.calls[0][1]).toBe("new");
   });
 
+  it("remembers where the result goes", async () => {
+    const first = render(<RandomScreen onGenerate={() => {}} onClose={() => {}} />);
+    await userEvent.click(screen.getByRole("radio", { name: "A new tab" }));
+    await userEvent.click(generate());
+    first.unmount();
+    render(<RandomScreen onGenerate={() => {}} onClose={() => {}} />);
+    expect(screen.getByRole("radio", { name: "A new tab" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("shows the notice it was opened with", () => {
+    render(<RandomScreen onGenerate={() => {}} onClose={() => {}} notice="Could not do it" />);
+    expect(screen.getByRole("alert").textContent).toBe("Could not do it");
+  });
+
   it("a wrong value shows the error and disables Generate", async () => {
     render(<RandomScreen onGenerate={() => {}} onClose={() => {}} />);
     await userEvent.clear(field("Points"));

@@ -54,8 +54,13 @@ the header line and the block stops at the bad line.
 **Init** opens a dialog with ten small samples, each with a picture drawn by the same code as the canvas
 (it follows the theme) and a note on which algorithms it suits. Click one to load it.
 
-**Random** makes a test case from a configuration and a **Seed**: the same settings and seed always give the
-same text, and **New seed** picks another. The last configuration is remembered in the browser.
+**Random** is a button with a gear (⚙) beside it. The gear opens the settings; **Random** itself makes a new case
+at once with the saved settings and a fresh seed, with no dialog (until the settings exist, or when they cannot be
+used, it opens the settings instead and says why). The seed of the last press is kept in the settings, so the gear
+shows how to repeat that case.
+
+A case comes from a configuration and a **Seed**: the same settings and seed always give the same text, and
+**New seed** picks another. The last configuration, including where the result goes, is remembered in the browser.
 
 | Kind | Makes |
 | --- | --- |
@@ -71,7 +76,7 @@ same text, and **New seed** picks another. The last configuration is remembered 
 
 The box is **Min x / Max x / Min y / Max y**, **Decimals** (0 to 6) gives whole numbers or decimals, and
 **Layout** chooses between a count line first (`n`, or `G n` for a polygon) and one shape per line. Both
-dialogs can put the result into **This tab** or **A new tab**, always as one **Undo** step. A wrong value is
+dialogs (and the quick **Random** press) can put the result into **This tab** or **A new tab**, always as one **Undo** step. A wrong value is
 named under the fields and disables **Generate**; coordinates above 4.7·10⁷ get a warning (exact arithmetic
 stops being guaranteed), and above 10⁹ they are refused. Limits: 10000 points, 2000 segments, circles or
 polygon corners (1000 for a convex polygon).

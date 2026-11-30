@@ -45,6 +45,8 @@ export const KINDS: KindInfo[] = [
   { id: "duplicates", name: "Many duplicates", hint: "Points where about two thirds repeat", countLabel: "Points", min: 1, max: 10000 },
 ];
 
+export type RandTarget = "this" | "new";
+
 export interface RandConfig {
   kind: RandKind;
   count: number;
@@ -59,6 +61,7 @@ export interface RandConfig {
   minR: number; // circles
   maxR: number;
   layout: "block" | "lines"; // a count line first, or one shape per line
+  target: RandTarget; // where the result goes: this tab or a new one
 }
 
 export const DEFAULT_RANDOM: RandConfig = {
@@ -75,6 +78,7 @@ export const DEFAULT_RANDOM: RandConfig = {
   minR: 1,
   maxR: 4,
   layout: "block",
+  target: "this",
 };
 
 export const MAX_ABS = 1e9;

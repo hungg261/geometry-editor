@@ -271,3 +271,67 @@ describe("Init and Random", () => {
     expect(box().value).toBe(EXAMPLES.find((e) => e.name === "Segments")!.text);
   });
 });
+
+describe("quick Random and its gear", () => {
+  const SAVED = "geometry-editor:random";
+
+  it("the first press opens the settings (nothing is set up yet)", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    expect(screen.getByRole("dialog", { name: "Random" })).toBeTruthy();
+  });
+
+  it("once set up, Random makes a new case at once with a new seed, no dialog", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    const first = box().value;
+    const seed1 = JSON.parse(localStorage.getItem(SAVED)!).seed;
+    fireEvent.click(button("Random"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(box().value).not.toBe(first);
+    expect(JSON.parse(localStorage.getItem(SAVED)!).seed).not.toBe(seed1);
+    fireEvent.click(button("Undo"));
+    expect(box().value).toBe(first);
+  });
+
+  it("the gear opens the settings, which show the seed the last press used", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(button("Random"));
+    const used = JSON.parse(localStorage.getItem(SAVED)!).seed;
+    fireEvent.click(button("Random settings"));
+    expect((screen.getByRole("textbox", { name: "Seed" }) as HTMLInputElement).value).toBe(String(used));
+  });
+
+  it("the quick press follows the saved destination", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("radio", { name: "A new tab" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(button("Random"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(3);
+  });
+
+  it("settings that cannot be used open the dialog instead", () => {
+    localStorage.setItem(SAVED, JSON.stringify({ count: 0 }));
+    render(<App />);
+    fireEvent.click(button("Random"));
+    expect(screen.getByRole("dialog", { name: "Random" })).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+
+  it("a case that cannot be made opens the dialog with the reason", () => {
+    localStorage.setItem(
+      SAVED,
+      JSON.stringify({ kind: "convex", count: 60, minX: 0, maxX: 3, minY: 0, maxY: 3 }),
+    );
+    render(<App />);
+    const before = box().value;
+    fireEvent.click(button("Random"));
+    expect(screen.getByRole("dialog", { name: "Random" })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/convex polygon/i);
+    expect(box().value).toBe(before);
+  });
+});

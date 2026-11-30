@@ -5,6 +5,7 @@ import {
   MAX_DECIMALS,
   RandConfig,
   RandKind,
+  RandTarget,
   generateRandom,
   summarize,
   validateRandom,
@@ -15,11 +16,12 @@ import { newSeed } from "../random/prng";
 import { BTN_CLEAR, BTN_GREEN, INPUT } from "./styles";
 import { Chips } from "./ui";
 
-export type Target = "this" | "new";
+export type Target = RandTarget;
 
 interface Props {
   onGenerate: (text: string, target: Target) => void;
   onClose: () => void;
+  notice?: string; // why the quick Random button opened the dialog instead
 }
 
 /* NOTE: a number box that keeps what is being typed ("-", "1.") even while the
@@ -58,14 +60,13 @@ function NumField({
   );
 }
 
-function RandomScreen({ onGenerate, onClose }: Props) {
+function RandomScreen({ onGenerate, onClose, notice = "" }: Props) {
   const [cfg, setCfg] = useState<RandConfig>(loadRandom);
-  const [target, setTarget] = useState<Target>("this");
   const set = (patch: Partial<RandConfig>) => setCfg((c) => ({ ...c, ...patch }));
 
   const kind = KINDS.find((k) => k.id === cfg.kind)!;
   const error = validateRandom(cfg);
-  const [failure, setFailure] = useState("");
+  const [failure, setFailure] = useState(notice);
   const pointLike = !["segments", "circles"].includes(cfg.kind);
 
   const generate = () => {
@@ -76,7 +77,7 @@ function RandomScreen({ onGenerate, onClose }: Props) {
     }
     setFailure("");
     saveRandom(cfg);
-    onGenerate(r.text, target);
+    onGenerate(r.text, cfg.target);
     onClose();
   };
 
@@ -145,8 +146,8 @@ function RandomScreen({ onGenerate, onClose }: Props) {
       )}
       <Chips
         label="Put it in"
-        value={target}
-        onChange={setTarget}
+        value={cfg.target}
+        onChange={(v) => set({ target: v })}
         options={[
           { id: "this", text: "This tab" },
           { id: "new", text: "A new tab" },
