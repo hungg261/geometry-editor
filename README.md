@@ -6,7 +6,7 @@ it, drag things around, and copy it back out in the format your solution reads.
 
 Made with React, TypeScript, Tailwind CSS, and HTML Canvas, by
 [hungg261](https://github.com/hungg261). It is the sister project of
-[graph_editor](https://github.com/hungg261/graph-editor) (hungg261's
+[graph-editor](https://github.com/hungg261/graph-editor) (hungg261's
 personal fork of anAcc22's
 [another_graph_editor](https://github.com/anAcc22/another_graph_editor)) and
 borrows its look, its undo history and its share-link idea.
@@ -25,7 +25,7 @@ borrows its look, its undo history and its share-link idea.
 | --- | --- |
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
-| **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share**, **Shortcuts** and **Credits** in the bottom-left corner |
+| **Layout** | The same three-column layout as graph-editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share**, **Shortcuts** and **Credits** in the bottom-left corner |
 | **Algorithms** | 24 algorithms in seven groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Build…** | Makes a new case out of the current tab (hull, triangles, Minkowski sum, overlap, centroid, enclosing circle, rectangle, translate, rotate, scale, reflect) |
 | **Drawings** | **Pen**, **Eraser** and **Text** notes on the plane, in the image and in a share link |
@@ -496,7 +496,7 @@ any static host serving `dist/` will do.
 ## Credits
 
 - [hungg261](https://github.com/hungg261): author of Geometry Editor
-- [graph_editor](https://github.com/hungg261/graph-editor), hungg261's personal fork of the original
+- [graph-editor](https://github.com/hungg261/graph-editor), hungg261's personal fork of the original
   [another_graph_editor](https://github.com/anAcc22/another_graph_editor) by anAcc22. All credit for the
   original editor, whose stack, theme and ideas this project follows, goes to anAcc22
 - [CS Academy's Graph Editor](https://csacademy.com/app/graph_editor/)

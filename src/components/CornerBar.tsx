@@ -52,7 +52,7 @@ function CornerBar({ onShare, onShortcuts }: Props) {
           </a>
           . It is the sister project of{" "}
           <a className="underline" href={GRAPH_EDITOR_URL} target="_blank" rel="noreferrer">
-            graph_editor
+            graph-editor
           </a>
           , hungg261&apos;s personal fork of{" "}
           <a className="underline" href={ORIGINAL_URL} target="_blank" rel="noreferrer">

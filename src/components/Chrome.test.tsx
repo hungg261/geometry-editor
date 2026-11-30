@@ -148,14 +148,14 @@ describe("CornerBar", () => {
     expect(link.getAttribute("rel")).toContain("noreferrer");
     fireEvent.click(screen.getByRole("button", { name: "Credits" }));
     expect(screen.queryByText("Tips")).toBeNull();
-    expect(screen.getByRole("link", { name: "graph_editor" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "graph-editor" })).toBeTruthy();
   });
 
-  it("Credits name hungg261 as the author, graph_editor as hungg261's fork, anAcc22's as the original", () => {
+  it("Credits name hungg261 as the author, graph-editor as hungg261's fork, anAcc22's as the original", () => {
     render(<CornerBar onShare={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Credits" }));
     expect(screen.getByRole("link", { name: "hungg261" }).getAttribute("href")).toBe("https://github.com/hungg261");
-    expect(screen.getByRole("link", { name: "graph_editor" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "graph-editor" }).getAttribute("href")).toBe(
       "https://github.com/hungg261/graph-editor",
     );
     expect(screen.getByRole("link", { name: "another_graph_editor" }).getAttribute("href")).toBe(
