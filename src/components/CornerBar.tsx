@@ -38,12 +38,6 @@ function CornerBar({ onShare }: Props) {
         openClass="!border-border-hover"
         panelClass="w-80 max-w-[90vw] max-h-[70vh] overflow-y-auto px-3 py-2 text-xs space-y-2"
       >
-        <h4 className="font-semibold text-sm">Tips</h4>
-        <p>
-          Drag a vertex to move it, drag empty space to pan, use the wheel to
-          zoom. Hold Alt while dragging to leave the integer grid. Ctrl+Z and
-          Ctrl+Y undo and redo.
-        </p>
         <h4 className="font-semibold text-sm">Credits</h4>
         <p>
           Geometry Editor is made by{" "}

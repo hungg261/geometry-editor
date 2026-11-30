@@ -517,3 +517,21 @@ describe("Pen, Eraser and Text on the canvas", () => {
     expect(screen.getByRole("checkbox", { name: "Drawings" })).toBeTruthy();
   });
 });
+
+describe("opening a share link with drawings", () => {
+  it("the page shows the strokes and notes that came in the link", async () => {
+    const { encodeShare, loadShared } = await import("./state/shareState");
+    const code = await encodeShare({
+      text: "1 1",
+      drawings: {
+        strokes: [{ id: 1, pts: [0, 0, 5, 5], color: "red", width: 3, alpha: 1 }],
+        notes: [{ id: 2, x: 1, y: 1, text: "hi", color: "blue", size: 16, bold: false }],
+      },
+    });
+    location.hash = "#" + code;
+    await loadShared();
+    render(<App />);
+    fireEvent.click(screen.getByRole("radio", { name: "Pen" }));
+    expect(screen.getByRole("button", { name: "Clear drawings · 2" })).toBeTruthy();
+  });
+});

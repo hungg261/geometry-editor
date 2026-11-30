@@ -146,9 +146,8 @@ describe("CornerBar", () => {
     const link = screen.getByRole("link", { name: "GitHub" });
     expect(link.getAttribute("href")).toBe(REPO_URL);
     expect(link.getAttribute("rel")).toContain("noreferrer");
-    expect(screen.queryByText("Tips")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Credits" }));
-    expect(screen.getByText("Tips")).toBeTruthy();
+    expect(screen.queryByText("Tips")).toBeNull();
     expect(screen.getByRole("link", { name: "graph_editor" })).toBeTruthy();
   });
 

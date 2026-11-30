@@ -71,7 +71,7 @@ const COLUMN =
 function App() {
   const [initial] = useState(getShared);
   const [ws, setWs] = useState<Workspace>(() =>
-    makeWorkspace(initial?.tabs ?? [initial?.text ?? DEFAULT_TEXT], initial?.active ?? 0),
+    makeWorkspace(initial?.tabs ?? [initial?.text ?? DEFAULT_TEXT], initial?.active ?? 0, initial?.drawings),
   );
   // NOTE: tabs left out of the picture (the eye); the active tab is always drawn
   const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
