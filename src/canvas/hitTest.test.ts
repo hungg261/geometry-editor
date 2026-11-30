@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hitVertex } from "./hitTest";
+import { hitGhost, hitVertex } from "./hitTest";
 import { parseInput } from "../input/parseInput";
 import { Viewport, toScreen } from "./viewport";
 
@@ -54,5 +54,22 @@ describe("hitVertex", () => {
     const s = toScreen(vp, W, H, { x: 0, y: 0 });
     expect(hitVertex(scene, vp, W, H, s.x + 9, s.y, 5)).toBeNull();
     expect(hitVertex(scene, vp, W, H, s.x + 9, s.y, 12)).not.toBeNull();
+  });
+});
+
+describe("hitGhost", () => {
+  const a = { id: 7, scene: parseInput("1 1") };
+  const b = { id: 9, scene: parseInput("1 1\n4 4") };
+  it("finds the tab whose vertex is under the cursor", () => {
+    const s = toScreen(vp, W, H, { x: 4, y: 4 });
+    expect(hitGhost([a, b], vp, W, H, s.x, s.y)).toBe(9);
+  });
+  it("on a tie the tab listed last (drawn on top) wins", () => {
+    const s = toScreen(vp, W, H, { x: 1, y: 1 });
+    expect(hitGhost([a, b], vp, W, H, s.x, s.y)).toBe(9);
+  });
+  it("null when nothing is near", () => {
+    expect(hitGhost([a, b], vp, W, H, 0, 0)).toBeNull();
+    expect(hitGhost([], vp, W, H, 0, 0)).toBeNull();
   });
 });

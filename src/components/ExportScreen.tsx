@@ -7,24 +7,31 @@ import {
   MAX_DECIMALS,
   countFor,
   exportScene,
+  exportTabs,
 } from "../input/exportInput";
 import { copyText, downloadText } from "../state/browser";
 import { BTN_CLEAR, BTN_GREEN, INPUT, TEXTAREA } from "./styles";
 import { Chips } from "./ui";
 
 interface Props {
-  scene: Scene;
+  scene: Scene; // the active tab
+  scenes?: Scene[]; // every tab, in order
   onClose: () => void;
 }
 
-function ExportScreen({ scene, onClose }: Props) {
+function ExportScreen({ scene, scenes = [scene], onClose }: Props) {
+  const many = scenes.length > 1;
+  const [scope, setScope] = useState<"this" | "all">(many ? "all" : "this");
   const [format, setFormat] = useState<ExportFormat>("points");
   const [decimals, setDecimals] = useState(6);
   const [note, setNote] = useState("");
 
   const output = useMemo(
-    () => exportScene(scene, format, decimals),
-    [scene, format, decimals],
+    () =>
+      many && scope === "all"
+        ? exportTabs(scenes, format, decimals)
+        : exportScene(scene, format, decimals),
+    [scene, scenes, many, scope, format, decimals],
   );
   const current = EXPORT_FORMATS.find((f) => f.id === format)!;
 
@@ -39,6 +46,17 @@ function ExportScreen({ scene, onClose }: Props) {
           text: `${f.name} · ${countFor(scene, f.id)}`,
         }))}
       />
+      {many && (
+        <Chips
+          label="Which tabs"
+          value={scope}
+          onChange={setScope}
+          options={[
+            { id: "all", text: `All ${scenes.length} tabs (t first)` },
+            { id: "this", text: "This tab" },
+          ]}
+        />
+      )}
       <p className="text-xs font-light text-border-hover">
         Writes the shapes as input for a solution or a stress test. {current.hint}.
       </p>

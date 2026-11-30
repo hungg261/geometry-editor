@@ -65,8 +65,30 @@ export const PALETTES: Record<Theme, Palette> = {
   },
 };
 
+/* NOTE: another tab drawn faded under the active one: only its outlines and
+ * vertices, in its own colour, with no labels or coordinates */
+export interface Ghost {
+  scene: Scene;
+  color: string; // "#rrggbb"
+}
+
+const rgb = (hex: string): [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+];
+
+/* NOTE: `hex` mixed into the background, `t` = how much of `hex` (0..1) */
+export function blend(hex: string, bg: string, t: number): string {
+  const a = rgb(hex);
+  const b = rgb(bg);
+  const c = a.map((v, i) => Math.round(b[i] + (v - b[i]) * t));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 export interface RenderOptions {
   settings: Settings;
+  ghosts?: Ghost[];
   overlay?: Overlay;
   hover?: VertexHit | null;
   transparent?: boolean; // leave the background out (PNG with transparency)
@@ -103,6 +125,21 @@ export function renderScene(
 
   if (!opts.transparent) r.background(pal.bg);
   if (settings.showGrid || settings.showAxes) drawGrid(r, w, h, vp, pal, settings);
+
+  for (const g of opts.ghosts ?? []) {
+    const line = blend(g.color, pal.bg, 0.45);
+    const [cr, cg, cb] = rgb(g.color);
+    const gp: Palette = {
+      ...pal,
+      shape: line,
+      point: line,
+      text: line,
+      fill: `rgba(${cr},${cg},${cb},0.08)`,
+    };
+    const gs = { ...settings, showLabels: false, showCoords: false };
+    for (const shape of g.scene.shapes) drawShape(r, shape, px, vp.scale, w, h, gp, gs);
+    drawVertices(r, g.scene, px, gp, gs);
+  }
 
   for (const shape of scene.shapes) drawShape(r, shape, px, vp.scale, w, h, pal, settings);
   if (opts.overlay) drawOverlay(r, opts.overlay, px, vp.scale, pal, settings);

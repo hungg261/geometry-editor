@@ -16,7 +16,8 @@ share-link idea.
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
 | **Algorithms** | 15 algorithms in five groups, with search; an algorithm that would show nothing is struck through and says why |
-| **Undo** | **Undo** / **Redo** for typing, examples, imports and whole drags |
+| **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
+| **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
 | **Look** | Light / dark theme, point radius, line width, font size |
 
@@ -47,6 +48,25 @@ drawn. If an `n` / `G n` block has a bad or missing line, the error is put on
 the header line and the block stops at the bad line.
 
 **Init** at the top of the left column opens a menu of a few small sample inputs, and **Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors.
+
+## Tabs
+
+The pills above the input box are test cases (`#1`, `#2` …); **+** (**Add tab**) adds an
+empty one after the active one. Each tab has its own text, and **all tabs are drawn on the
+same plane** (the coordinates mean something, so nothing is moved aside):
+
+- The **active** tab is drawn as usual and is the only one you can drag; the algorithms
+  also run on it only.
+- Every other tab is drawn faded in its own colour (the dot on its pill), without labels.
+  Clicking a vertex of a faded tab only **switches to that tab**; it never drags it.
+- Hover a pill (the active one always shows them) for **Duplicate**, **Delete** and, on a
+  tab that is not active, the eye (**Hide tab** / **Show tab**), which leaves it out of the
+  picture, **Fit** and the image. The last tab cannot be deleted. At most 50 tabs.
+- **Fit** frames every tab that is shown.
+
+Adding, duplicating and deleting a tab are **Undo** steps; switching tab is not, and
+**Undo** takes you back to the tab that was changed. **Share** carries every tab, and
+**Export** can write all tabs with the number of tests `t` first (see below).
 
 ## Canvas
 
@@ -171,7 +191,7 @@ with a tolerance of 10⁻⁹.
 
 The **Undo** and **Redo** buttons at the top right of the canvas, or `Ctrl+Z` and `Ctrl+Y` (`Ctrl+Shift+Z`; `⌘` on a
 Mac). Typing is grouped: a pause of about half a second ends a step. Loading an
-example, importing, or opening a link is one step, and a drag from pick-up to
+example, importing, adding / duplicating / deleting a tab, or opening a link is one step, and a drag from pick-up to
 drop is one step. Inside a dialog the text box keeps its own undo.
 
 ## Share, Import, Export and Image
@@ -179,7 +199,7 @@ drop is one step. Inside a dialog the text box keeps its own undo.
 ### Share
 
 **Share** (bottom-left corner) opens a dialog with a **Link** and a code. The link always holds the
-input text; tick what else to carry:
+input text (every tab, when there are several); tick what else to carry:
 
 | Option | What the link carries |
 | --- | --- |
@@ -214,12 +234,15 @@ Only shapes of the chosen kind are written (the number beside each name says
 how many there are). **Decimals** (0 to 9) rounds and drops trailing zeros.
 **Download file** or **Copy**.
 
+With more than one tab, **All N tabs (t first)** writes the number of tests `t` on the first line and
+then each tab in the chosen format, one after the other; **This tab** writes only the active one.
+
 ### Image
 
 **Download PNG** and **SVG** (under the canvas) open **Download Image**, which saves the picture as **PNG** (twice the size on screen) or
 **SVG** (text stays real text); the two chips at the top switch between them. Tick **Frame the whole drawing** to frame
 everything instead of the current view, and **Transparent background** to
-leave the background out. A preview of the picture is shown in the dialog and follows these options.
+leave the background out. The other tabs that are shown are faded in, as on screen. A preview of the picture is shown in the dialog and follows these options.
 
 ## Development
 
@@ -240,7 +263,7 @@ any static host serving `dist/` will do.
 | `src/geometry/` | Vector maths with exact orientation tests, shape helpers |
 | `src/algorithms/` | The algorithms, `algoRegistry.ts` (data for the panel) and `algoInfo.ts` (help text) |
 | `src/canvas/` | Viewport maths, hit testing, and rendering: `renderScene` draws through a `Renderer`, with one back end for the canvas / PNG and one for SVG, so they cannot drift apart |
-| `src/state/` | Undo history, the text document, settings, share links |
+| `src/state/` | Undo history, the workspace (tabs) and its undo document, settings, share links |
 | `src/components/` | Panels and dialogs |
 
 ## Credits

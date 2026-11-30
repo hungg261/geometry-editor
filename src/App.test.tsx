@@ -38,7 +38,7 @@ describe("App", () => {
     expect(screen.getByText("10 shapes")).toBeTruthy();
     expect(screen.getByLabelText("Input column")).toBeTruthy();
     expect(screen.getByLabelText("Settings column")).toBeTruthy();
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Modes", "Algos", "Appearance"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["#1", "Modes", "Algos", "Appearance"]);
   });
 
   it("has the toolbar, the Import / Export / Download row and the corner bar", () => {
@@ -171,5 +171,69 @@ describe("App", () => {
         .getByRole("radio", { name: "PNG" })
         .getAttribute("aria-checked"),
     ).toBe("true");
+  });
+});
+
+describe("tabs", () => {
+  const tab = (n: number) => screen.getByRole("tab", { name: new RegExp(`#${n}$`) });
+
+  it("starts with one tab, which cannot be deleted", () => {
+    render(<App />);
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Delete tab/ })).toBeNull();
+  });
+
+  it("Add tab makes an empty active tab; each tab keeps its own text", () => {
+    render(<App />);
+    const first = box().value;
+    fireEvent.click(button("Add tab"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+    expect(tab(2).getAttribute("aria-selected")).toBe("true");
+    expect(box().value).toBe("");
+    fireEvent.change(box(), { target: { value: "5 5" } });
+    fireEvent.click(tab(1));
+    expect(box().value).toBe(first);
+    fireEvent.click(tab(2));
+    expect(box().value).toBe("5 5");
+  });
+
+  it("Undo removes an added tab and Redo brings it back", () => {
+    render(<App />);
+    fireEvent.click(button("Add tab"));
+    fireEvent.click(button("Undo"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(1);
+    fireEvent.click(button("Redo"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+  });
+
+  it("Duplicate copies the text; Delete removes a tab (and Undo restores it)", () => {
+    render(<App />);
+    const first = box().value;
+    fireEvent.click(button("Duplicate tab 1"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+    expect(box().value).toBe(first);
+    fireEvent.click(button("Delete tab 2"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(1);
+    fireEvent.click(button("Undo"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+  });
+
+  it("the eye hides a tab that is not active, and the active tab has none", () => {
+    render(<App />);
+    fireEvent.click(button("Add tab"));
+    expect(screen.queryByRole("button", { name: "Hide tab 2" })).toBeNull();
+    const hide = button("Hide tab 1");
+    fireEvent.click(hide);
+    expect(button("Show tab 1").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("the Export dialog offers all tabs with t first", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "1 1\n2 2" } });
+    fireEvent.click(button("Add tab"));
+    fireEvent.change(box(), { target: { value: "3 3" } });
+    fireEvent.click(button("Export"));
+    const out = screen.getByLabelText("Exported text") as HTMLTextAreaElement;
+    expect(out.value).toBe("2\n2\n1 1\n2 2\n1\n3 3");
   });
 });

@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import fc from "fast-check";
+import {
+  MAX_TABS,
+  Workspace,
+  activeIndex,
+  activeTab,
+  addTab,
+  duplicateTab,
+  makeWorkspace,
+  removeTab,
+  sameContent,
+  selectTab,
+  setActiveText,
+  texts,
+} from "./workspace";
+
+describe("makeWorkspace", () => {
+  it("always has at least one tab and clamps the active one", () => {
+    expect(texts(makeWorkspace([]))).toEqual([""]);
+    expect(activeIndex(makeWorkspace(["a", "b", "c"], 9))).toBe(2);
+    expect(activeIndex(makeWorkspace(["a", "b"], -4))).toBe(0);
+  });
+  it("ids are unique, even across workspaces", () => {
+    const a = makeWorkspace(["x", "y"]);
+    const b = makeWorkspace(["x", "y"]);
+    const ids = [...a.tabs, ...b.tabs].map((t) => t.id);
+    expect(new Set(ids).size).toBe(4);
+  });
+  it("is capped at MAX_TABS", () => {
+    expect(makeWorkspace(Array(MAX_TABS + 5).fill("x")).tabs).toHaveLength(MAX_TABS);
+  });
+});
+
+describe("editing", () => {
+  it("setActiveText changes only the active tab and does not mutate", () => {
+    const ws = makeWorkspace(["a", "b"], 1);
+    const next = setActiveText(ws, "z");
+    expect(texts(next)).toEqual(["a", "z"]);
+    expect(texts(ws)).toEqual(["a", "b"]);
+  });
+  it("selectTab ignores an unknown id", () => {
+    const ws = makeWorkspace(["a"]);
+    expect(selectTab(ws, 99999)).toBe(ws);
+  });
+});
+
+describe("addTab / duplicateTab / removeTab", () => {
+  it("addTab puts the new tab after the active one and activates it", () => {
+    const ws = makeWorkspace(["a", "b", "c"], 0);
+    const next = addTab(ws, "n");
+    expect(texts(next)).toEqual(["a", "n", "b", "c"]);
+    expect(activeTab(next).text).toBe("n");
+  });
+  it("does nothing at the limit", () => {
+    const ws = makeWorkspace(Array(MAX_TABS).fill("x"));
+    expect(addTab(ws)).toBe(ws);
+    expect(duplicateTab(ws, ws.active)).toBe(ws);
+  });
+  it("the last tab cannot be removed", () => {
+    const ws = makeWorkspace(["a"]);
+    expect(removeTab(ws, ws.active)).toBe(ws);
+  });
+  it("removing the active tab activates its neighbour", () => {
+    const ws = makeWorkspace(["a", "b", "c"], 1);
+    expect(activeTab(removeTab(ws, ws.active)).text).toBe("c");
+    const last = makeWorkspace(["a", "b"], 1);
+    expect(activeTab(removeTab(last, last.active)).text).toBe("a");
+  });
+  it("removing another tab keeps the active one", () => {
+    const ws = makeWorkspace(["a", "b", "c"], 2);
+    expect(activeTab(removeTab(ws, ws.tabs[0].id)).text).toBe("c");
+  });
+  it("any sequence of operations keeps a valid workspace (property)", () => {
+    const op = fc.oneof(
+      fc.constant("add"),
+      fc.constant("dup"),
+      fc.constant("del"),
+      fc.nat({ max: 5 }),
+    );
+    fc.assert(
+      fc.property(fc.array(op, { maxLength: 40 }), (ops) => {
+        let ws: Workspace = makeWorkspace(["a"]);
+        for (const o of ops) {
+          if (o === "add") ws = addTab(ws, "n");
+          else if (o === "dup") ws = duplicateTab(ws, ws.active);
+          else if (o === "del") ws = removeTab(ws, ws.active);
+          else ws = selectTab(ws, ws.tabs[o % ws.tabs.length].id);
+          expect(ws.tabs.length).toBeGreaterThanOrEqual(1);
+          expect(ws.tabs.length).toBeLessThanOrEqual(MAX_TABS);
+          expect(ws.tabs.some((t) => t.id === ws.active)).toBe(true);
+          expect(new Set(ws.tabs.map((t) => t.id)).size).toBe(ws.tabs.length);
+        }
+      }),
+    );
+  });
+});
+
+describe("sameContent", () => {
+  it("ignores which tab is active", () => {
+    const ws = makeWorkspace(["a", "b"], 0);
+    expect(sameContent(ws, selectTab(ws, ws.tabs[1].id))).toBe(true);
+    expect(sameContent(ws, setActiveText(ws, "x"))).toBe(false);
+    expect(sameContent(ws, addTab(ws))).toBe(false);
+  });
+});

@@ -1,7 +1,7 @@
 import { Overlay, Scene } from "../types";
 import { Settings } from "../state/settings";
 import { sceneBBox } from "../geometry/shapes";
-import { drawScene, renderScene } from "./render";
+import { Ghost, drawScene, renderScene } from "./render";
 import { SvgRenderer } from "./renderer";
 import { Viewport, fitBBox } from "./viewport";
 
@@ -20,7 +20,7 @@ export const DEFAULT_IMAGE_OPTIONS: ImageOptions = { transparent: false, fit: fa
 
 /* NOTE: the view that the image uses */
 export function imageViewport(
-  scene: Scene,
+  scene: Scene, // NOTE: every tab that is shown, as one scene (only its extent is used)
   current: Viewport,
   w: number,
   h: number,
@@ -37,9 +37,15 @@ export function toSvg(
   settings: Settings,
   overlay: Overlay | undefined,
   opts: ImageOptions,
+  ghosts: Ghost[] = [],
 ): string {
   const svg = new SvgRenderer(w, h, settings.fontSize);
-  renderScene(svg, w, h, vp, scene, { settings, overlay, transparent: opts.transparent });
+  renderScene(svg, w, h, vp, scene, {
+    settings,
+    overlay,
+    ghosts,
+    transparent: opts.transparent,
+  });
   return svg.finish();
 }
 
@@ -52,6 +58,7 @@ export function renderPng(
   settings: Settings,
   overlay: Overlay | undefined,
   opts: ImageOptions,
+  ghosts: Ghost[] = [],
   pixelRatio = 2,
 ): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
@@ -60,6 +67,11 @@ export function renderPng(
   const ctx = canvas.getContext("2d");
   if (!ctx) return Promise.resolve(null);
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  drawScene(ctx, w, h, vp, scene, { settings, overlay, transparent: opts.transparent });
+  drawScene(ctx, w, h, vp, scene, {
+    settings,
+    overlay,
+    ghosts,
+    transparent: opts.transparent,
+  });
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
 }

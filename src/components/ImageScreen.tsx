@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import ModalPortal from "./ModalPortal";
 import { Overlay, Scene } from "../types";
+import { tabColor } from "../state/tabColors";
+import { OtherTab } from "../canvas/GeoCanvas";
 import { Settings } from "../state/settings";
 import { Viewport } from "../canvas/viewport";
 import {
@@ -18,6 +20,7 @@ export type ImageFormat = "png" | "svg";
 
 interface Props {
   scene: Scene;
+  others?: OtherTab[]; // the other tabs that are shown on the plane
   viewport: Viewport;
   size: { w: number; h: number };
   settings: Settings;
@@ -26,12 +29,27 @@ interface Props {
   onClose: () => void;
 }
 
-function ImageScreen({ scene, viewport, size, settings, overlay, format: first, onClose }: Props) {
+function ImageScreen({
+  scene,
+  others = [],
+  viewport,
+  size,
+  settings,
+  overlay,
+  format: first,
+  onClose,
+}: Props) {
   const [format, setFormat] = useState<ImageFormat>(first);
   const [opts, setOpts] = useState<ImageOptions>(DEFAULT_IMAGE_OPTIONS);
   const [error, setError] = useState("");
   const ready = size.w > 0 && size.h > 0;
-  const vp = () => imageViewport(scene, viewport, size.w, size.h, opts);
+  // NOTE: the picture is what is on screen: the other shown tabs are faded in too
+  const ghosts = others.map((o) => ({ scene: o.scene, color: tabColor(o.id) }));
+  const extent: Scene = {
+    shapes: [...scene.shapes, ...others.flatMap((o) => o.scene.shapes)],
+    errors: [],
+  };
+  const vp = () => imageViewport(extent, viewport, size.w, size.h, opts);
   // NOTE: the preview is the SVG itself (PNG is the same drawing), so what you
   // see is what the file will contain
   const preview = useMemo(
@@ -39,22 +57,23 @@ function ImageScreen({ scene, viewport, size, settings, overlay, format: first, 
       ready
         ? "data:image/svg+xml;charset=utf-8," +
           encodeURIComponent(
-            toSvg(scene, imageViewport(scene, viewport, size.w, size.h, opts), size.w, size.h, settings, overlay, opts),
+            toSvg(scene, imageViewport(extent, viewport, size.w, size.h, opts), size.w, size.h, settings, overlay, opts, ghosts),
           )
         : "",
-    [ready, scene, viewport, size.w, size.h, settings, overlay, opts],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready, scene, others, viewport, size.w, size.h, settings, overlay, opts],
   );
 
   const download = async () => {
     if (format === "svg") {
       downloadText(
-        toSvg(scene, vp(), size.w, size.h, settings, overlay, opts),
+        toSvg(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts),
         "geometry.svg",
         "image/svg+xml",
       );
       return;
     }
-    const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts);
+    const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts);
     if (blob) {
       setError("");
       downloadBlob(blob, "geometry.png");

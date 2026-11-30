@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { countFor, exportScene } from "./exportInput";
+import { countFor, exportScene, exportTabs } from "./exportInput";
 import { parseInput } from "./parseInput";
 
 const scene = parseInput(
@@ -54,5 +54,16 @@ describe("exportScene", () => {
         expect(back.shapes.map((s) => (s.kind === "point" ? { x: s.p.x, y: s.p.y } : null))).toEqual(pts);
       }),
     );
+  });
+});
+
+describe("exportTabs", () => {
+  it("writes t, then every tab in the same format", () => {
+    const a = parseInput("1 1");
+    const b = parseInput("2 2\n3 3");
+    expect(exportTabs([a, b], "points")).toBe("2\n1\n1 1\n2\n2 2\n3 3");
+  });
+  it("one tab still gets its t", () => {
+    expect(exportTabs([parseInput("")], "points")).toBe("1\n0");
   });
 });

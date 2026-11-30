@@ -6,10 +6,13 @@ import {
 } from "../algorithms/algoRegistry";
 import { MAX_SCALE, MIN_SCALE, Viewport } from "../canvas/viewport";
 import { Settings, sanitizeSettings } from "./settings";
+import { MAX_TABS } from "./workspace";
 
 /* NOTE: <<- Summary ->>
  * A share link / code holds the input text plus, if the sender ticks them, the
- * viewport, the algorithms that are on and the settings.
+ * viewport, the algorithms that are on and the settings. With several tabs it
+ * also holds `tabs` (every text) and `active`; `text` is always the active
+ * tab's text, so a link from before tabs existed is just one tab.
  *
  *   code = "z=" + base64url(deflate-raw(JSON))     (normal)
  *        = "g=" + base64url(JSON)                  (browser cannot compress)
@@ -20,7 +23,9 @@ import { Settings, sanitizeSettings } from "./settings";
  */
 
 export interface ShareData {
-  text: string;
+  text: string; // the active tab
+  tabs?: string[]; // every tab, present only with 2 or more
+  active?: number; // index into tabs
   viewport?: Viewport;
   settings?: Settings;
   algos?: { on: AlgoOn; options: AlgoOptions };
@@ -142,11 +147,27 @@ function sanitizeAlgos(raw: unknown): ShareData["algos"] {
   return { on, options: options as unknown as AlgoOptions };
 }
 
+/* NOTE: 2..MAX_TABS strings with a total size within MAX_TEXT, else undefined */
+function sanitizeTabs(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw) || raw.length < 2 || raw.length > MAX_TABS) return undefined;
+  if (!raw.every((t) => typeof t === "string")) return undefined;
+  const total = raw.reduce((n: number, t: string) => n + t.length, 0);
+  return total > MAX_TEXT ? undefined : (raw as string[]);
+}
+
 /* NOTE: only known, well-typed fields survive; null if there is no usable text */
 export function sanitizeShare(raw: unknown): ShareData | null {
   if (!isObj(raw) || typeof raw.text !== "string") return null;
   if (raw.text.length > MAX_TEXT) return null;
   const out: ShareData = { text: raw.text };
+  const tabs = sanitizeTabs(raw.tabs);
+  if (tabs) {
+    const a = num(raw.active);
+    const active = a === null ? 0 : Math.min(tabs.length - 1, Math.max(0, Math.trunc(a)));
+    out.tabs = tabs;
+    out.active = active;
+    out.text = tabs[active];
+  }
   const viewport = sanitizeViewport(raw.viewport);
   if (viewport) out.viewport = viewport;
   if (isObj(raw.settings)) out.settings = sanitizeSettings(raw.settings);
@@ -206,7 +227,9 @@ export async function parseImport(input: string): Promise<ShareData | null> {
 
 export function buildShareData(
   state: {
-    text: string;
+    text: string; // the active tab
+    tabs?: string[]; // every tab; used when there are 2 or more
+    active?: number;
     viewport: Viewport;
     settings: Settings;
     algoOn: AlgoOn;
@@ -215,6 +238,10 @@ export function buildShareData(
   parts: ShareParts,
 ): ShareData {
   const data: ShareData = { text: state.text };
+  if (state.tabs && state.tabs.length > 1) {
+    data.tabs = state.tabs;
+    data.active = state.active ?? 0;
+  }
   if (parts.view) data.viewport = state.viewport;
   if (parts.settings) data.settings = state.settings;
   if (parts.algos) data.algos = { on: state.algoOn, options: state.algoOptions };
