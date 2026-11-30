@@ -16,7 +16,7 @@ import ImageScreen, { ImageFormat } from "./components/ImageScreen";
 import ImportScreen from "./components/ImportScreen";
 import InitMenu from "./components/InitMenu";
 import InputPanel from "./components/InputPanel";
-import SettingsPanel from "./components/SettingsPanel";
+import SettingsPanel, { SettingsTab } from "./components/SettingsPanel";
 import ShareScreen from "./components/ShareScreen";
 import { DEFAULT_TEXT } from "./components/examples";
 import { BTN_OUTLINE } from "./components/styles";
@@ -61,6 +61,9 @@ function App() {
     initial?.algos?.options ?? DEFAULT_ALGO_OPTIONS,
   );
   const [modal, setModal] = useState<Modal>(null);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("modes");
+  const [focusSearch, setFocusSearch] = useState(false);
+  const onSearchFocused = useCallback(() => setFocusSearch(false), []);
   const [imageFormat, setImageFormat] = useState<ImageFormat>("png");
   const canvas = useRef<GeoCanvasHandle>(null);
 
@@ -122,7 +125,12 @@ function App() {
       // NOTE: inside a dialog the text box keeps its own undo
       if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
       const k = e.key.toLowerCase();
-      if (k === "z" && !e.shiftKey) {
+      if (k === "k") {
+        // NOTE: Ctrl+K opens the Algos tab and puts the cursor in its search box
+        e.preventDefault();
+        setSettingsTab("algos");
+        setFocusSearch(true);
+      } else if (k === "z" && !e.shiftKey) {
         e.preventDefault();
         d.undo();
       } else if (k === "y" || (k === "z" && e.shiftKey)) {
@@ -215,15 +223,18 @@ function App() {
         <SettingsPanel
           settings={settings}
           onChange={setSettings}
+          tab={settingsTab}
+          onTab={setSettingsTab}
           algos={
             <AlgoPanel
               scene={scene}
               on={algoOn}
               options={algoOptions}
               results={run.results}
-              onToggle={(id, v) => setAlgoOn((o) => ({ ...o, [id]: v }))}
+              onChange={setAlgoOn}
               onOptions={setAlgoOptions}
-              onAllOff={() => setAlgoOn(ALL_OFF)}
+              focusSearch={focusSearch}
+              onFocused={onSearchFocused}
             />
           }
         />

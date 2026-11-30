@@ -78,11 +78,28 @@ Settings are saved in `localStorage`.
 
 ## Algorithms
 
-Open the **Algos** tab. The search box filters by name and keywords (`hull`,
-`shoelace`, `nearest` …); every title has an **(i)** that explains the output
-when you hover or focus it. Each algorithm is a **Hide | Show** switch, and
-**Turn all off** switches everything off. The result is also written at the
-right of the title (for example `h=5`) and explained under the switch.
+Open the **Algos** tab (or press `Ctrl+K`, which opens it and puts the cursor in
+the search box). The search box filters by name and keywords (`hull`,
+`shoelace`, `nearest` …). Every title has an **(i)** that explains the output
+when you hover or focus it. Each algorithm is a **Hide | Show** switch, and its
+result is written at the right of the title (for example `h=5`) and explained
+under the switch.
+
+The algorithms sit in collapsible groups. Click a group's heading to fold it;
+the badge (**1 on**) counts the algorithms in it that are on *and* usable. The
+folded state is remembered in the browser.
+
+A quiet row under the search box only offers what applies right now:
+
+| Control | What it does |
+| --- | --- |
+| **On only · N** | Shows only the algorithms that are on (it combines with the search box, and every group is opened while it is active). It also lists a struck-through algorithm that is still on, so you can switch it off. It lets go by itself when nothing is on any more |
+| **Turn all off** | Switches every algorithm off |
+| **Restore N** | Appears after *Turn all off* and turns exactly those algorithms back on. It never switches anything off. Turning any algorithm on by hand makes it forget |
+| **Expand all** / **Collapse all** | Opens or folds every group at once; one link that says whichever applies |
+
+While you search, or while **On only** is active, a group that has a match is
+shown open (without changing its remembered state).
 
 | Group | Algorithm | Reads | Shows |
 | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALGOS, ALL_OFF, DEFAULT_ALGO_OPTIONS, runAlgos } from "./algoRegistry";
+import { ALGOS, ALL_OFF, DEFAULT_ALGO_OPTIONS, GROUPS, runAlgos } from "./algoRegistry";
 import { algoInfo } from "./algoInfo";
 import { parseInput } from "../input/parseInput";
 
@@ -20,8 +20,14 @@ describe("registry shape", () => {
     }
   });
 
-  it("ALL_OFF lists every algorithm", () => {
+  it("ALL_OFF lists every algorithm, all off", () => {
     expect(Object.keys(ALL_OFF).sort()).toEqual(ALGOS.map((a) => a.id).sort());
+    expect(Object.values(ALL_OFF).every((v) => v === false)).toBe(true);
+  });
+
+  it("every algorithm belongs to a known group", () => {
+    const groups = new Set(GROUPS.map((g) => g.id));
+    for (const a of ALGOS) expect(groups.has(a.group)).toBe(true);
   });
 });
 

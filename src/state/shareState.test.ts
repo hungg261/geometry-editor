@@ -155,6 +155,16 @@ describe("sanitizeShare", () => {
     expect(s.algos?.options).toEqual(DEFAULT_ALGO_OPTIONS);
   });
 
+  it("keeps known options of the right type, and nothing else", () => {
+    const keep = sanitizeShare({ text: "", algos: { on: {}, options: { hullKeepCollinear: true, junk: 1 } } })!;
+    expect(keep.algos?.options).toEqual({ hullKeepCollinear: true });
+    expect("junk" in keep.algos!.options).toBe(false);
+    const wrong = sanitizeShare({ text: "", algos: { on: {}, options: { hullKeepCollinear: "yes" } } })!;
+    expect(wrong.algos?.options).toEqual(DEFAULT_ALGO_OPTIONS);
+    const missing = sanitizeShare({ text: "", algos: { on: {} } })!;
+    expect(missing.algos?.options).toEqual(DEFAULT_ALGO_OPTIONS);
+  });
+
   it("rejects text that is too long", () => {
     expect(sanitizeShare({ text: "x".repeat(MAX_TEXT + 1) })).toBeNull();
     expect(sanitizeShare({ text: "x".repeat(MAX_TEXT) })).not.toBeNull();

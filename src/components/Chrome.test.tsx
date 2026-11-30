@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,9 +8,9 @@ import Popover from "./Popover";
 import CornerBar, { REPO_URL } from "./CornerBar";
 import InitMenu from "./InitMenu";
 import CanvasToolbar from "./CanvasToolbar";
-import SettingsPanel from "./SettingsPanel";
+import SettingsPanel, { SettingsTab } from "./SettingsPanel";
 import { EXAMPLES } from "./examples";
-import { DEFAULT_SETTINGS } from "../state/settings";
+import { DEFAULT_SETTINGS, Settings } from "../state/settings";
 
 afterEach(cleanup);
 
@@ -192,9 +193,22 @@ describe("CanvasToolbar", () => {
 });
 
 describe("SettingsPanel", () => {
-  const setup = (algos = <p>algo content</p>) => {
+  // NOTE: the tab is owned by App, so the test keeps it in a little state of its own
+  function Host({ onChange }: { onChange: (s: Settings) => void }) {
+    const [tab, setTab] = useState<SettingsTab>("modes");
+    return (
+      <SettingsPanel
+        settings={DEFAULT_SETTINGS}
+        onChange={onChange}
+        algos={<p>algo content</p>}
+        tab={tab}
+        onTab={setTab}
+      />
+    );
+  }
+  const setup = () => {
     const onChange = vi.fn();
-    render(<SettingsPanel settings={DEFAULT_SETTINGS} onChange={onChange} algos={algos} />);
+    render(<Host onChange={onChange} />);
     return onChange;
   };
 
