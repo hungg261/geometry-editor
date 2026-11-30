@@ -6,7 +6,7 @@ it, drag things around, and copy it back out in the format your solution reads.
 
 Made with React, TypeScript, Tailwind CSS, and HTML Canvas, by
 [hungg261](https://github.com/hungg261). It is the sister project of
-[graph_editor](https://github.com/hungg261/another_graph_editor) (hungg261's
+[graph_editor](https://github.com/hungg261/graph-editor) (hungg261's
 personal fork of anAcc22's
 [another_graph_editor](https://github.com/anAcc22/another_graph_editor)) and
 borrows its look, its undo history and its share-link idea.
@@ -496,7 +496,7 @@ any static host serving `dist/` will do.
 ## Credits
 
 - [hungg261](https://github.com/hungg261): author of Geometry Editor
-- [graph_editor](https://github.com/hungg261/another_graph_editor), hungg261's personal fork of the original
+- [graph_editor](https://github.com/hungg261/graph-editor), hungg261's personal fork of the original
   [another_graph_editor](https://github.com/anAcc22/another_graph_editor) by anAcc22. All credit for the
   original editor, whose stack, theme and ideas this project follows, goes to anAcc22
 - [CS Academy's Graph Editor](https://csacademy.com/app/graph_editor/)

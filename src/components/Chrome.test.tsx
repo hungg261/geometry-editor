@@ -156,7 +156,7 @@ describe("CornerBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Credits" }));
     expect(screen.getByRole("link", { name: "hungg261" }).getAttribute("href")).toBe("https://github.com/hungg261");
     expect(screen.getByRole("link", { name: "graph_editor" }).getAttribute("href")).toBe(
-      "https://github.com/hungg261/another_graph_editor",
+      "https://github.com/hungg261/graph-editor",
     );
     expect(screen.getByRole("link", { name: "another_graph_editor" }).getAttribute("href")).toBe(
       "https://github.com/anAcc22/another_graph_editor",

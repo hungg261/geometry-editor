@@ -2,7 +2,7 @@ import Popover from "./Popover";
 
 export const REPO_URL = "https://github.com/hungg261/geometry-editor";
 export const AUTHOR_URL = "https://github.com/hungg261";
-export const GRAPH_EDITOR_URL = "https://github.com/hungg261/another_graph_editor";
+export const GRAPH_EDITOR_URL = "https://github.com/hungg261/graph-editor";
 export const ORIGINAL_URL = "https://github.com/anAcc22/another_graph_editor";
 
 interface Props {
