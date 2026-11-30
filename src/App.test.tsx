@@ -535,3 +535,96 @@ describe("opening a share link with drawings", () => {
     expect(screen.getByRole("button", { name: "Clear drawings · 2" })).toBeTruthy();
   });
 });
+
+describe("shortcuts, Stats and smart paste", () => {
+  const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLButtonElement;
+  const press = (key: string, over: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(document.body, { key, ...over });
+
+  it("letters pick tools, Ctrl+/ opens the list, Esc closes it", () => {
+    render(<App />);
+    press("p");
+    expect(radio("Pen").getAttribute("aria-checked")).toBe("true");
+    press("b");
+    expect(radio("Paint").getAttribute("aria-checked")).toBe("true");
+    press("3", { altKey: true });
+    expect(radio("Pen").getAttribute("aria-checked")).toBe("true");
+    press("Escape");
+    expect(radio("Move").getAttribute("aria-checked")).toBe("true");
+    press("/", { ctrlKey: true });
+    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeTruthy();
+    press("e"); // a dialog is open: no tool change
+    expect(radio("Move").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("letters typed in the input box are just text", () => {
+    render(<App />);
+    fireEvent.keyDown(box(), { key: "p" });
+    expect(radio("Move").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("[ and ] walk the tabs", () => {
+    render(<App />);
+    fireEvent.click(button("Add tab"));
+    const second = box().value;
+    fireEvent.change(box(), { target: { value: "9 9" } });
+    press("[");
+    expect(box().value).not.toBe("9 9");
+    press("]");
+    expect(box().value).toBe("9 9");
+    expect(second).toBe("");
+  });
+
+  it("Stats lists each tab and a click opens it", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "1 2\n3 4" } });
+    const stats = screen.getByRole("region", { name: "Stats" });
+    expect(within(stats).getByText(/2 pts/)).toBeTruthy();
+    fireEvent.click(within(stats).getByRole("button", { name: "Stats" }));
+    expect(within(stats).queryByText(/2 pts/)).toBeNull();
+  });
+
+  const paste = (text: string) =>
+    fireEvent.paste(box(), { clipboardData: { getData: () => text } });
+
+  it("pasting a polygon offers G n; Enter converts it in one undo step", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "" } });
+    paste("3\n0 0\n4 0\n0 4");
+    fireEvent.change(box(), { target: { value: "3\n0 0\n4 0\n0 4" } });
+    expect(screen.getByText(/Looks like a polygon, n = 3/)).toBeTruthy();
+    press("Enter");
+    expect(box().value).toBe("G 3\n0 0\n4 0\n0 4");
+    expect(screen.queryByText(/Looks like/)).toBeNull();
+    fireEvent.click(button("Undo"));
+    expect(box().value).toBe("3\n0 0\n4 0\n0 4");
+  });
+
+  it("pasting t test cases makes a tab for each", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "" } });
+    paste("2\n1\n5 5\n1\n6 6");
+    fireEvent.change(box(), { target: { value: "2\n1\n5 5\n1\n6 6" } });
+    press("Enter");
+    expect(box().value).toBe("1\n5 5");
+    press("]");
+    expect(box().value).toBe("1\n6 6");
+  });
+
+  it("any other key dismisses the line and leaves the text", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "" } });
+    paste("(1, 2)\n(3, 4)");
+    expect(screen.getByText(/Looks like numbers in brackets/)).toBeTruthy();
+    press("x");
+    expect(screen.queryByText(/Looks like/)).toBeNull();
+  });
+
+  it("nothing is offered when the paste goes into the middle of existing text", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "1 1" } });
+    box().setSelectionRange(1, 1);
+    paste("(1, 2)\n(3, 4)");
+    expect(screen.queryByText(/Looks like/)).toBeNull();
+  });
+});
