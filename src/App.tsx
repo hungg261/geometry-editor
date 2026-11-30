@@ -14,13 +14,16 @@ import CornerBar from "./components/CornerBar";
 import ExportScreen from "./components/ExportScreen";
 import ImageScreen, { ImageFormat } from "./components/ImageScreen";
 import ImportScreen from "./components/ImportScreen";
-import InitMenu from "./components/InitMenu";
+import InitScreen from "./components/InitScreen";
+import RandomScreen, { Target } from "./components/RandomScreen";
 import InputPanel from "./components/InputPanel";
 import SettingsPanel, { SettingsTab } from "./components/SettingsPanel";
 import TabBar from "./components/TabBar";
 import ShareScreen from "./components/ShareScreen";
 import { DEFAULT_TEXT } from "./components/examples";
-import { BTN_OUTLINE } from "./components/styles";
+import { BTN_OUTLINE, PILL_OFF } from "./components/styles";
+import { generateRandom, validateRandom } from "./random/generator";
+import { hasSavedRandom, loadRandom } from "./random/storage";
 import {
   ALL_OFF,
   AlgoOn,
@@ -53,7 +56,7 @@ import {
 } from "./state/workspace";
 import { Point, Scene, SrcRef } from "./types";
 
-type Modal = "share" | "import" | "export" | "image" | null;
+type Modal = "share" | "import" | "export" | "image" | "init" | "random" | null;
 
 const COLUMN =
   "flex w-full flex-col space-y-3 lg:order-none lg:w-1/4 lg:overflow-y-auto lg:pr-1 xl:w-1/5 thin-scrollbar [&>*]:shrink-0";
@@ -76,6 +79,7 @@ function App() {
     initial?.algos?.options ?? DEFAULT_ALGO_OPTIONS,
   );
   const [modal, setModal] = useState<Modal>(null);
+  const [randomNotice, setRandomNotice] = useState("");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("modes");
   const [focusSearch, setFocusSearch] = useState(false);
   const onSearchFocused = useCallback(() => setFocusSearch(false), []);
@@ -210,6 +214,28 @@ function App() {
       parts,
     );
 
+  // NOTE: a sample or a random case goes into this tab or a new one, as one undo step
+  const startFrom = (text: string, target: Target) => {
+    if (target === "new") d.replace(addTab(d.workspace, text));
+    else d.set(text);
+    setTimeout(() => canvas.current?.fit(), 0);
+  };
+
+  // NOTE: the Random button: once the settings exist it makes a new case at once;
+  // the gear opens the settings. Nothing saved or unusable: open the dialog.
+  const quickRandom = () => {
+    const open = (notice = "") => {
+      setRandomNotice(notice);
+      setModal("random");
+    };
+    if (!hasSavedRandom()) return open();
+    const saved = loadRandom();
+    if (validateRandom(saved)) return open();
+    const r = generateRandom(saved);
+    if (!r.ok) return open(r.error.message);
+    startFrom(r.text, saved.target);
+  };
+
   const toggleHidden = (id: number) =>
     setHidden((prev) => {
       const next = new Set(prev);
@@ -227,7 +253,9 @@ function App() {
     <div className="flex min-h-screen flex-col gap-4 overflow-x-hidden bg-ovr p-3 font-jetbrains text-text lg:h-screen lg:flex-row lg:overflow-hidden lg:p-4">
       <aside aria-label="Input column" className={`order-2 lg:pb-12 ${COLUMN}`}>
         <div className="flex items-start space-x-3">
-          <InitMenu onExample={(t) => d.set(t)} />
+          <button className={PILL_OFF} aria-label="Init: load a sample" onClick={() => setModal("init")}>
+            Init
+          </button>
         </div>
         <TabBar
           tabs={ws.tabs}
@@ -245,6 +273,11 @@ function App() {
           shapeCount={scene.shapes.length}
           onEdit={(t) => d.edit(t)}
           onClear={() => d.set("")}
+          onRandom={quickRandom}
+          onRandomSettings={() => {
+            setRandomNotice("");
+            setModal("random");
+          }}
         />
       </aside>
 
@@ -323,6 +356,8 @@ function App() {
         <CornerBar onShare={() => setModal("share")} />
       </div>
 
+      {modal === "init" && <InitScreen settings={settings} onPick={startFrom} onClose={close} />}
+      {modal === "random" && <RandomScreen onGenerate={startFrom} onClose={close} notice={randomNotice} />}
       {modal === "share" && <ShareScreen getData={getShareData} onClose={close} />}
       {modal === "import" && <ImportScreen onImport={applyData} onClose={close} />}
       {modal === "export" && (

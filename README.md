@@ -47,7 +47,36 @@ The keyword letter is not case sensitive. A bad line is reported as
 drawn. If an `n` / `G n` block has a bad or missing line, the error is put on
 the header line and the block stops at the bad line.
 
-**Init** at the top of the left column opens a menu of a few small sample inputs, and **Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors.
+**Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors. **Init** and **Random** at the top of the left column start a case for you (below).
+
+## Init and Random
+
+**Init** opens a dialog with ten small samples, each with a picture drawn by the same code as the canvas
+(it follows the theme) and a note on which algorithms it suits. Click one to load it.
+
+**Random** sits under the input box, next to **Clear**, as a button with a gear (⚙) attached. The gear opens the
+settings; **Random** itself makes a new case at once with the saved settings, with no dialog (until the settings
+exist, or when they cannot be used, it opens the settings instead and says why). Every press gives a different
+case. The settings, including where the result goes, are remembered in the browser.
+
+| Kind | Makes |
+| --- | --- |
+| **Points** | Random points in the box; **All points different** can be turned off |
+| **Convex polygon** | A convex polygon with exactly this many corners (it says so if the box is too small for that many) |
+| **Simple polygon** | A polygon whose edges never cross |
+| **Segments** | Random segments; **No two segments meet** places them without crossings |
+| **Circles** | Random circles with a radius range |
+| **Collinear points** | Different whole-number points on one line |
+| **Grid** | Points on a regular lattice |
+| **Clusters** | Points in 3 tight groups |
+| **Many duplicates** | Points of which about two thirds repeat |
+
+The box is **Min x / Max x / Min y / Max y**, **Decimals** (0 to 6) gives whole numbers or decimals, and
+**Layout** chooses between a count line first (`n`, or `G n` for a polygon) and one shape per line. Both
+the dialogs and the quick **Random** press can put the result into **This tab** or **A new tab**, always as one **Undo** step. A wrong value is
+named under the fields and disables **Generate**; coordinates above 4.7·10⁷ get a warning (exact arithmetic
+stops being guaranteed), and above 10⁹ they are refused. Limits: 10000 points, 2000 segments, circles or
+polygon corners (1000 for a convex polygon).
 
 ## Tabs
 
@@ -137,7 +166,7 @@ shown open (without changing its remembered state).
 | Rotating calipers | Diameter (farthest pair) | points | The two points that are farthest apart, joined in red; title `d=…`, and the exact `d²` for whole numbers. Found on the convex hull in O(n log n) |
 | | Width | points | The narrowest strip with all points inside: the hull edge it lies on, and the dashed segment that is the width; title `w=…`, with `w²` as an exact fraction for whole numbers. Points on one line give 0 |
 | | Minimum-area rectangle | points | The smallest enclosing rectangle (it may be turned), one side on a hull edge; title `S=…`. Points on one line give a flat rectangle with area 0 |
-| Circles | Smallest enclosing circle | points | The smallest circle with every point inside or on it (Welzl, fixed seed so it never changes between draws), its centre ringed and the points that hold it up in green; title `r=…` |
+| Circles | Smallest enclosing circle | points | The smallest circle with every point inside or on it (Welzl, shuffled the same way every time so it never changes between draws), its centre ringed and the points that hold it up in green; title `r=…` |
 | | Circle & line intersections | circles, lines / rays / segments | Every point where a circle meets a line, a ray or a segment (only where the ray or segment really is): crossings ringed red, tangent touches green; title `k pts`. Whole numbers are decided exactly |
 | | Circle & circle intersections | circles | Every pair classified as apart / touch outside / cross / touch inside / inside / the same; crossing points red, touching points green; title `k pts`. Limited to 300 circles |
 | | Tangents from points | the first circle, points | The tangent segments from each point to the first circle (2 from outside, 1 from the circle, none from inside) |
@@ -276,6 +305,7 @@ any static host serving `dist/` will do.
 | `src/geometry/` | Vector maths with exact orientation tests, shape helpers |
 | `src/algorithms/` | The algorithms, `algoRegistry.ts` (data for the panel) and `algoInfo.ts` (help text) |
 | `src/canvas/` | Viewport maths, hit testing, and rendering: `renderScene` draws through a `Renderer`, with one back end for the canvas / PNG and one for SVG, so they cannot drift apart |
+| `src/random/` | The generator for the Random dialog and its saved configuration |
 | `src/state/` | Undo history, the workspace (tabs) and its undo document, settings, share links |
 | `src/components/` | Panels and dialogs |
 

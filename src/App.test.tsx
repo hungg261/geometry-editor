@@ -237,3 +237,107 @@ describe("tabs", () => {
     expect(out.value).toBe("2\n2\n1 1\n2 2\n1\n3 3");
   });
 });
+
+describe("Init and Random", () => {
+  it("Random generates into this tab as one undo step", () => {
+    render(<App />);
+    const before = box().value;
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    expect(box().value).not.toBe(before);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(button("Undo"));
+    expect(box().value).toBe(before);
+  });
+
+  it("Random into a new tab adds a tab and keeps the first", () => {
+    render(<App />);
+    const before = box().value;
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("radio", { name: "A new tab" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+    expect(box().value).not.toBe(before);
+    fireEvent.click(screen.getByRole("tab", { name: /#1$/ }));
+    expect(box().value).toBe(before);
+  });
+
+  it("Init into a new tab does the same", () => {
+    render(<App />);
+    fireEvent.click(button("Init: load a sample"));
+    fireEvent.click(screen.getByRole("radio", { name: "A new tab" }));
+    fireEvent.click(screen.getByText("Segments"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+    expect(box().value).toBe(EXAMPLES.find((e) => e.name === "Segments")!.text);
+  });
+});
+
+describe("quick Random and its gear", () => {
+  const SAVED = "geometry-editor:random";
+
+  it("the first press opens the settings (nothing is set up yet)", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    expect(screen.getByRole("dialog", { name: "Random" })).toBeTruthy();
+  });
+
+  it("once set up, Random makes a new case at once, no dialog, and Undo goes back", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    const first = box().value;
+    fireEvent.click(button("Random"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(box().value).not.toBe(first);
+    fireEvent.click(button("Undo"));
+    expect(box().value).toBe(first);
+  });
+
+  it("the gear opens the settings that were saved", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Points" }), { target: { value: "17" } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(button("Random settings"));
+    expect((screen.getByRole("textbox", { name: "Points" }) as HTMLInputElement).value).toBe("17");
+  });
+
+  it("Random and its gear are under the input box, beside Clear, not at the top", () => {
+    render(<App />);
+    const input = screen.getByRole("region", { name: "Input" });
+    expect(within(input).getByRole("button", { name: "Random" })).toBeTruthy();
+    expect(within(input).getByRole("button", { name: "Random settings" })).toBeTruthy();
+    expect(within(input).getByRole("button", { name: "Clear" })).toBeTruthy();
+    expect(within(screen.getByLabelText("Input column")).getByRole("button", { name: "Init: load a sample" })).toBeTruthy();
+  });
+
+  it("the quick press follows the saved destination", () => {
+    render(<App />);
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("radio", { name: "A new tab" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(button("Random"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(3);
+  });
+
+  it("settings that cannot be used open the dialog instead", () => {
+    localStorage.setItem(SAVED, JSON.stringify({ count: 0 }));
+    render(<App />);
+    fireEvent.click(button("Random"));
+    expect(screen.getByRole("dialog", { name: "Random" })).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+
+  it("a case that cannot be made opens the dialog with the reason", () => {
+    localStorage.setItem(
+      SAVED,
+      JSON.stringify({ kind: "convex", count: 60, minX: 0, maxX: 3, minY: 0, maxY: 3 }),
+    );
+    render(<App />);
+    const before = box().value;
+    fireEvent.click(button("Random"));
+    expect(screen.getByRole("dialog", { name: "Random" })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/convex polygon/i);
+    expect(box().value).toBe(before);
+  });
+});

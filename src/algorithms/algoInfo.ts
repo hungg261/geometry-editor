@@ -72,7 +72,7 @@ export const algoInfo: Record<AlgoId, string> = {
   enclosing:
     "The smallest circle that has all the points (the point shapes) inside or on " +
     "it, by Welzl's randomised algorithm in expected O(n). The shuffle uses a " +
-    "fixed seed, so the picture never changes between draws. The points that " +
+    "fixed order, so the picture never changes between draws. The points that " +
     "hold the circle (2 or 3) are marked green. The title shows the radius r.",
   circleLine:
     "Every point where a circle (C ...) meets a line (L), a ray (R) or a segment " +

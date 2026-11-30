@@ -9,6 +9,8 @@ afterEach(cleanup);
 function setup(text: string) {
   const onEdit = vi.fn();
   const onClear = vi.fn();
+  const onRandom = vi.fn();
+  const onRandomSettings = vi.fn();
   const scene = parseInput(text);
   render(
     <InputPanel
@@ -17,10 +19,30 @@ function setup(text: string) {
       shapeCount={scene.shapes.length}
       onEdit={onEdit}
       onClear={onClear}
+      onRandom={onRandom}
+      onRandomSettings={onRandomSettings}
     />,
   );
-  return { onEdit, onClear };
+  return { onEdit, onClear, onRandom, onRandomSettings };
 }
+
+describe("InputPanel Random", () => {
+  it("Random and its gear sit beside Clear and call their own handlers", () => {
+    const { onRandom, onRandomSettings } = setup("1 1");
+    fireEvent.click(screen.getByRole("button", { name: "Random" }));
+    expect(onRandom).toHaveBeenCalledTimes(1);
+    expect(onRandomSettings).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Random settings" }));
+    expect(onRandomSettings).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+  });
+
+  it("Random works on an empty box too", () => {
+    const { onRandom } = setup("");
+    fireEvent.click(screen.getByRole("button", { name: "Random" }));
+    expect(onRandom).toHaveBeenCalled();
+  });
+});
 
 describe("InputPanel", () => {
   it("shows the shape count when the text is fine", () => {

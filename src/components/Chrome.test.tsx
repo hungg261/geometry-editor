@@ -6,10 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { Chips, InfoTitle, Slider, Toggle } from "./ui";
 import Popover from "./Popover";
 import CornerBar, { REPO_URL } from "./CornerBar";
-import InitMenu from "./InitMenu";
 import CanvasToolbar from "./CanvasToolbar";
 import SettingsPanel, { SettingsTab } from "./SettingsPanel";
-import { EXAMPLES } from "./examples";
 import { DEFAULT_SETTINGS, Settings } from "../state/settings";
 
 afterEach(cleanup);
@@ -152,18 +150,6 @@ describe("CornerBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Credits" }));
     expect(screen.getByText("Tips")).toBeTruthy();
     expect(screen.getByRole("link", { name: "graph_editor" })).toBeTruthy();
-  });
-});
-
-describe("InitMenu", () => {
-  it("lists the samples and loads the chosen one, then closes", () => {
-    const onExample = vi.fn();
-    render(<InitMenu onExample={onExample} />);
-    fireEvent.click(screen.getByRole("button", { name: /Init/ }));
-    for (const ex of EXAMPLES) expect(screen.getByText(ex.name)).toBeTruthy();
-    fireEvent.click(screen.getByText("Segments"));
-    expect(onExample).toHaveBeenCalledWith(EXAMPLES.find((e) => e.name === "Segments")!.text);
-    expect(screen.queryByText("Segments")).toBeNull();
   });
 });
 
