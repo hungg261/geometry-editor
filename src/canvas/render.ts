@@ -340,9 +340,11 @@ function drawOverlay(
     const s = px(pt.p);
     ctx.strokeStyle = overlayColor(pt.color, pal);
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, settings.pointRadius + 3, 0, Math.PI * 2);
-    ctx.stroke();
+    if (!pt.bare) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, settings.pointRadius + 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     if (pt.label) {
       ctx.fillStyle = overlayColor(pt.color, pal);
       ctx.textAlign = "left";

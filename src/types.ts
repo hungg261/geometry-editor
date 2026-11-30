@@ -74,7 +74,13 @@ export type ShapeKind = Shape["kind"];
 export type OverlayColor = "accent" | "good" | "bad" | "muted";
 
 export interface Overlay {
-  points: { p: Point; color: OverlayColor; label?: string }[];
+  // NOTE: `bare` draws only the label, without the ring around the point
+  points: {
+    p: Point;
+    color: OverlayColor;
+    label?: string;
+    bare?: boolean;
+  }[];
   segments: { a: Point; b: Point; color: OverlayColor; dashed?: boolean }[];
   polygons: { pts: Point[]; color: OverlayColor; fill?: boolean }[];
 }

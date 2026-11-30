@@ -8,8 +8,16 @@ import {
 } from "react";
 import GeoCanvas, { GeoCanvasHandle } from "./canvas/GeoCanvas";
 import { DEFAULT_VIEWPORT, Viewport } from "./canvas/viewport";
+import AlgoPanel from "./components/AlgoPanel";
 import InputPanel from "./components/InputPanel";
 import SettingsPanel from "./components/SettingsPanel";
+import {
+  ALL_OFF,
+  AlgoOn,
+  AlgoOptions,
+  DEFAULT_ALGO_OPTIONS,
+  runAlgos,
+} from "./algorithms/algoRegistry";
 import { DEFAULT_TEXT } from "./components/examples";
 import { parseInput } from "./input/parseInput";
 import { setVertex } from "./input/serializeInput";
@@ -32,6 +40,15 @@ function App() {
   useSyncExternalStore(subscribeHistory, getHistoryVersion);
 
   const scene = useMemo(() => parseInput(text), [text]);
+
+  const [algoOn, setAlgoOn] = useState<AlgoOn>(ALL_OFF);
+  const [algoOptions, setAlgoOptions] = useState<AlgoOptions>(
+    DEFAULT_ALGO_OPTIONS,
+  );
+  const run = useMemo(
+    () => runAlgos(scene, algoOn, algoOptions),
+    [scene, algoOn, algoOptions],
+  );
 
   useEffect(() => {
     document.documentElement.className = settings.theme;
@@ -97,6 +114,7 @@ function App() {
             viewport={viewport}
             onViewport={setViewport}
             settings={settings}
+            overlay={run.overlay}
             onDragStart={() => d.dragStart()}
             onMoveVertex={onMoveVertex}
             onDragEnd={() => d.dragEnd()}
@@ -104,8 +122,23 @@ function App() {
         </div>
       </main>
 
-      <aside className="max-h-[35vh] shrink-0 overflow-y-auto border-t border-border p-3 thin-scrollbar lg:max-h-none lg:w-64 lg:border-l lg:border-t-0">
-        <SettingsPanel settings={settings} onChange={setSettings} />
+      <aside className="max-h-[35vh] shrink-0 overflow-y-auto border-t border-border p-3 thin-scrollbar lg:max-h-none lg:w-72 lg:border-l lg:border-t-0">
+        <SettingsPanel
+          settings={settings}
+          onChange={setSettings}
+          algosOn={Object.values(algoOn).filter(Boolean).length}
+          algos={
+            <AlgoPanel
+              scene={scene}
+              on={algoOn}
+              options={algoOptions}
+              results={run.results}
+              onToggle={(id, v) => setAlgoOn((o) => ({ ...o, [id]: v }))}
+              onOptions={setAlgoOptions}
+              onAllOff={() => setAlgoOn(ALL_OFF)}
+            />
+          }
+        />
       </aside>
     </div>
   );

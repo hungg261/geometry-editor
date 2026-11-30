@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { RANGES, Settings } from "../state/settings";
 
 interface Props {
   settings: Settings;
   onChange: (s: Settings) => void;
+  algos: ReactNode; // content of the Algos tab
+  algosOn: number; // how many algorithms are on, shown on the tab
 }
 
-type Tab = "modes" | "appearance";
+type Tab = "modes" | "algos" | "appearance";
 
 function Toggle({
   label,
@@ -67,7 +69,7 @@ function Slider({
   );
 }
 
-function SettingsPanel({ settings, onChange }: Props) {
+function SettingsPanel({ settings, onChange, algos, algosOn }: Props) {
   const [tab, setTab] = useState<Tab>("modes");
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) =>
     onChange({ ...settings, [k]: v });
@@ -75,7 +77,7 @@ function SettingsPanel({ settings, onChange }: Props) {
   const tabBtn = (id: Tab, label: string) => (
     <button
       key={id}
-      className={`flex-1 rounded px-2 py-1 text-sm ${
+      className={`flex-1 whitespace-nowrap rounded px-1 py-1 text-xs ${
         tab === id ? "bg-tab-active font-semibold" : "hover:bg-tab-hover"
       }`}
       onClick={() => setTab(id)}
@@ -89,6 +91,7 @@ function SettingsPanel({ settings, onChange }: Props) {
     <div className="flex flex-col gap-3">
       <div className="flex gap-1">
         {tabBtn("modes", "Modes")}
+        {tabBtn("algos", algosOn > 0 ? `Algos (${algosOn})` : "Algos")}
         {tabBtn("appearance", "Appearance")}
       </div>
 
@@ -123,6 +126,8 @@ function SettingsPanel({ settings, onChange }: Props) {
           />
         </div>
       )}
+
+      {tab === "algos" && algos}
 
       {tab === "appearance" && (
         <div className="flex flex-col gap-3">
