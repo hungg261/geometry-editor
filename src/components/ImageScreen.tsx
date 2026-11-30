@@ -11,6 +11,10 @@ import {
   toSvg,
 } from "../canvas/exportImage";
 import { downloadBlob, downloadText } from "../state/browser";
+import { BTN_GREEN } from "./styles";
+import { Chips } from "./ui";
+
+export type ImageFormat = "png" | "svg";
 
 interface Props {
   scene: Scene;
@@ -18,74 +22,83 @@ interface Props {
   size: { w: number; h: number };
   settings: Settings;
   overlay: Overlay;
+  format: ImageFormat; // which one was clicked; can be switched here
   onClose: () => void;
 }
 
-function ImageScreen({ scene, viewport, size, settings, overlay, onClose }: Props) {
+function ImageScreen({ scene, viewport, size, settings, overlay, format: first, onClose }: Props) {
+  const [format, setFormat] = useState<ImageFormat>(first);
   const [opts, setOpts] = useState<ImageOptions>(DEFAULT_IMAGE_OPTIONS);
   const [error, setError] = useState("");
   const ready = size.w > 0 && size.h > 0;
   const vp = () => imageViewport(scene, viewport, size.w, size.h, opts);
-  const btn =
-    "rounded border border-border bg-block px-2 py-1 text-sm hover:bg-tab-hover disabled:opacity-40";
 
+  const download = async () => {
+    if (format === "svg") {
+      downloadText(
+        toSvg(scene, vp(), size.w, size.h, settings, overlay, opts),
+        "geometry.svg",
+        "image/svg+xml",
+      );
+      return;
+    }
+    const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts);
+    if (blob) {
+      setError("");
+      downloadBlob(blob, "geometry.png");
+    } else {
+      setError("The browser could not make the PNG.");
+    }
+  };
+
+  const row = "flex items-start space-x-2 text-sm cursor-pointer";
   return (
-    <ModalPortal title="Download image" onClose={onClose}>
-      <p className="text-xs text-placeholder">
-        Saves the picture as {size.w} × {size.h} pixels (PNG is saved at twice
-        that). In SVG the text stays real text.
+    <ModalPortal title="Download Image" onClose={onClose}>
+      <Chips
+        label="Image format"
+        value={format}
+        onChange={setFormat}
+        options={[
+          { id: "png", text: "PNG" },
+          { id: "svg", text: "SVG" },
+        ]}
+      />
+      <p className="text-xs font-light text-border-hover">
+        {size.w} × {size.h} pixels
+        {format === "png" ? " (the PNG is saved at twice that)" : "; the text stays real text"}.
       </p>
-      <label className="flex cursor-pointer items-center gap-2 text-sm">
+      <label className={row}>
         <input
           type="checkbox"
-          className="h-4 w-4 accent-toggle-check"
+          className="mt-1"
           checked={opts.fit}
           onChange={(e) => setOpts({ ...opts, fit: e.target.checked })}
         />
-        Frame the whole drawing
+        <span className="flex flex-col">
+          <span>Frame the whole drawing</span>
+          <span className="text-xs opacity-70">Instead of the part you are looking at.</span>
+        </span>
       </label>
-      <label className="flex cursor-pointer items-center gap-2 text-sm">
+      <label className={row}>
         <input
           type="checkbox"
-          className="h-4 w-4 accent-toggle-check"
+          className="mt-1"
           checked={opts.transparent}
           onChange={(e) => setOpts({ ...opts, transparent: e.target.checked })}
         />
-        Transparent background
+        <span className="flex flex-col">
+          <span>Transparent background</span>
+          <span className="text-xs opacity-70">Leaves the background colour out.</span>
+        </span>
       </label>
       {error && (
         <p className="text-xs text-format-bad-border" role="alert">
           {error}
         </p>
       )}
-      <div className="flex gap-2">
-        <button
-          className={btn}
-          disabled={!ready}
-          onClick={async () => {
-            const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts);
-            if (blob) {
-              setError("");
-              downloadBlob(blob, "geometry.png");
-            } else {
-              setError("The browser could not make the PNG.");
-            }
-          }}
-        >
-          Download PNG
-        </button>
-        <button
-          className={btn}
-          disabled={!ready}
-          onClick={() =>
-            downloadText(
-              toSvg(scene, vp(), size.w, size.h, settings, overlay, opts),
-              "geometry.svg",
-              "image/svg+xml",
-            )
-          }
-        >
-          Download SVG
+      <div className="flex justify-end">
+        <button className={BTN_GREEN} disabled={!ready} onClick={download}>
+          Download {format.toUpperCase()}
         </button>
       </div>
     </ModalPortal>

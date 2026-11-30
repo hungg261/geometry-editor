@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { HR } from "./styles";
 
 interface Props {
   title: string;
@@ -25,7 +26,7 @@ function ModalPortal({ title, onClose, children }: Props) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100] flex font-jetbrains overflow-auto p-2"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -36,18 +37,19 @@ function ModalPortal({ title, onClose, children }: Props) {
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="flex max-h-full w-full max-w-lg flex-col gap-3 overflow-y-auto rounded border border-border bg-ovr p-4 font-jetbrains text-text shadow-lg outline-none thin-scrollbar"
+        className="flex flex-col border-2 rounded-lg bg-block text-text shadow-shadow shadow border-border hover:border-border-hover p-3 space-y-3 w-150 max-w-[95vw] m-auto outline-none"
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">{title}</h2>
+        <div className="flex justify-between items-center">
+          <h4 className="text-base font-semibold">{title}</h4>
           <button
-            className="rounded px-2 text-lg leading-none hover:bg-tab-hover"
+            className="text-border-hover hover:text-text"
             aria-label="Close"
             onClick={onClose}
           >
             ✕
           </button>
         </div>
+        <hr className={HR} />
         {children}
       </div>
     </div>,

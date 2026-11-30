@@ -34,8 +34,8 @@ export interface Palette {
 
 export const PALETTES: Record<Theme, Palette> = {
   light: {
-    bg: "#fafafa",
-    grid: "#e4e4e4",
+    bg: "#f5f5f5",
+    grid: "#e2e2e2",
     gridLabel: "#8a8a8a",
     axis: "#8a8a8a",
     text: "#2e2e2e",
@@ -49,8 +49,8 @@ export const PALETTES: Record<Theme, Palette> = {
     muted: "#9a9a9a",
   },
   dark: {
-    bg: "#242424",
-    grid: "#333333",
+    bg: "#292929",
+    grid: "#3a3a3a",
     gridLabel: "#7a7a7a",
     axis: "#7a7a7a",
     text: "#e0e0e0",

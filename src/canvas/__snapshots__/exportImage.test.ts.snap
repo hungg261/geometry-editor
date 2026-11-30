@@ -2,7 +2,7 @@
 
 exports[`toSvg snapshot > a segment, a labelled point, a circle and an overlay 1`] = `
 "<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300" font-family="'JetBrains Mono', monospace" font-size="12">
-<rect width="400" height="300" fill="#fafafa"/>
+<rect width="400" height="300" fill="#f5f5f5"/>
 <line x1="200" y1="150" x2="280" y2="70" fill="none" stroke="#005099" stroke-width="2"/>
 <text x="208" y="143" fill="#2e2e2e" text-anchor="start">a</text>
 <text x="248" y="103" fill="#2e2e2e" text-anchor="start">pt</text>
@@ -20,8 +20,8 @@ exports[`toSvg snapshot > a segment, a labelled point, a circle and an overlay 1
 
 exports[`toSvg snapshot > with grid and axes in the dark theme 1`] = `
 "<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120" font-family="'JetBrains Mono', monospace" font-size="12">
-<rect width="200" height="120" fill="#242424"/>
-<path d="M20.5 0L20.5 120M100.5 0L100.5 120M180.5 0L180.5 120M0 60.5L200 60.5" fill="none" stroke="#333333" stroke-width="1"/>
+<rect width="200" height="120" fill="#292929"/>
+<path d="M20.5 0L20.5 120M100.5 0L100.5 120M180.5 0L180.5 120M0 60.5L200 60.5" fill="none" stroke="#3a3a3a" stroke-width="1"/>
 <text x="20" y="74" fill="#7a7a7a" text-anchor="middle">-2</text>
 <text x="180" y="74" fill="#7a7a7a" text-anchor="middle">2</text>
 <path d="M0 60L200 60M100 0L100 120" fill="none" stroke="#7a7a7a" stroke-width="1.5"/>

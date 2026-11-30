@@ -1,12 +1,12 @@
 import { ParseError } from "../types";
-import { EXAMPLES } from "./examples";
+import { BTN_CLEAR, CARD, TEXTAREA } from "./styles";
 
 interface Props {
   text: string;
   errors: ParseError[];
   shapeCount: number;
   onEdit: (text: string) => void;
-  onExample: (text: string) => void;
+  onClear: () => void;
 }
 
 const PLACEHOLDER = `One shape per line:
@@ -14,39 +14,17 @@ const PLACEHOLDER = `One shape per line:
   x1 y1 x2 y2       segment
   C cx cy r         circle
   G x1 y1 ... xk yk polygon
-or "n" followed by n lines "x y"`;
+or "n", then n lines "x y"`;
 
-function InputPanel({ text, errors, shapeCount, onEdit, onExample }: Props) {
+/* NOTE: the input card: the text box, what is wrong with it (or how many
+ * shapes it holds) and the Clear button */
+function InputPanel({ text, errors, shapeCount, onEdit, onClear }: Props) {
   const bad = errors.length > 0;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold">Input</span>
-        <select
-          className="rounded border border-border bg-block px-1 py-0.5 text-xs"
-          value=""
-          aria-label="Load an example"
-          onChange={(e) => {
-            const ex = EXAMPLES[Number(e.target.value)];
-            if (ex) onExample(ex.text);
-          }}
-        >
-          <option value="" disabled>
-            Examples…
-          </option>
-          {EXAMPLES.map((ex, i) => (
-            <option key={ex.name} value={i}>
-              {ex.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
+    <section className={`${CARD} list-none`} aria-label="Input">
       <textarea
-        className={`min-h-32 flex-1 resize-none rounded border bg-block p-2 text-sm outline-none placeholder:text-placeholder ${
-          bad
-            ? "border-format-bad-border"
-            : "border-border focus:border-border-active"
+        className={`${TEXTAREA} h-64 font-semibold text-lg lg:h-80 ${
+          bad ? "border-format-bad-border" : "border-border focus:border-border-active"
         }`}
         spellCheck={false}
         autoCapitalize="off"
@@ -71,11 +49,17 @@ function InputPanel({ text, errors, shapeCount, onEdit, onExample }: Props) {
           ))}
         </ul>
       ) : (
-        <div className="text-xs text-placeholder">
+        <div className="text-sm font-light text-border-hover">
           {shapeCount} {shapeCount === 1 ? "shape" : "shapes"}
         </div>
       )}
-    </div>
+
+      <div className="flex justify-between">
+        <button className={BTN_CLEAR} onClick={onClear} disabled={text === ""}>
+          Clear
+        </button>
+      </div>
+    </section>
   );
 }
 

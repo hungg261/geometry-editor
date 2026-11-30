@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import AlgoPanel from "./AlgoPanel";
 import { parseInput } from "../input/parseInput";
 import {
@@ -48,7 +48,7 @@ describe("AlgoPanel", () => {
     setup("1 1");
     const closest = box("Closest pair");
     expect(closest.disabled).toBe(true);
-    expect(closest.closest("label")?.getAttribute("title")).toMatch(/at least 2 points/);
+    expect(closest.closest("[title]")?.getAttribute("title")).toMatch(/at least 2 points/);
     expect(box("Convex hull").disabled).toBe(false);
   });
 
@@ -68,7 +68,7 @@ describe("AlgoPanel", () => {
 
   it("shows the result next to the name and the lines below", () => {
     setup("3\n0 0\n4 0\n0 4", { hull: true });
-    expect(screen.getByText("· h=3")).toBeTruthy();
+    expect(screen.getByText("h=3")).toBeTruthy();
     expect(screen.getByText("3 vertices on the hull")).toBeTruthy();
   });
 
@@ -91,11 +91,19 @@ describe("AlgoPanel", () => {
     expect(screen.getByText("No algorithm matches.")).toBeTruthy();
   });
 
-  it("the (i) button opens the help text", () => {
+  it("the (i) holds the help text as a tooltip that shows on hover or focus", () => {
     setup("1 1");
-    expect(screen.queryByText(/Smallest convex polygon/)).toBeNull();
-    fireEvent.click(screen.getByLabelText("About Convex hull"));
-    expect(screen.getByText(/Smallest convex polygon/)).toBeTruthy();
+    const tip = within(screen.getByLabelText("About Convex hull")).getByRole("tooltip");
+    expect(tip.textContent).toMatch(/Smallest convex polygon/);
+    expect(tip.className).toContain("invisible");
+    expect(tip.className).toContain("group-hover:visible");
+  });
+
+  it("a struck-through title for a locked algorithm, a switch labelled Hide | Show", () => {
+    setup("1 1");
+    expect(screen.getByText("Closest pair").closest("s")).not.toBeNull();
+    expect(screen.getByText("Convex hull").closest("s")).toBeNull();
+    expect(screen.getAllByText("Hide").length).toBe(5);
   });
 
   it("Turn all off is disabled until something is on", () => {

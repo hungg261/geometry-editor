@@ -14,6 +14,7 @@ share-link idea.
 | --- | --- |
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
+| **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
 | **Algorithms** | 5 algorithms in two groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
@@ -45,7 +46,7 @@ The keyword letter is not case sensitive. A bad line is reported as
 drawn. If an `n` / `G n` block has a bad or missing line, the error is put on
 the header line and the block stops at the bad line.
 
-The **Examples…** menu above the box loads a few small inputs.
+**Init** at the top of the left column opens a menu of a few small sample inputs, and **Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors.
 
 ## Canvas
 
@@ -55,7 +56,7 @@ The **Examples…** menu above the box loads a few small inputs.
 | Drag empty space | Pan |
 | Drag a vertex | Moves it: a point, an end of a segment / line / ray, a polygon corner or a circle's centre. It is one **Undo** step |
 | **Alt** while dragging | Drag freely instead of snapping |
-| **Fit** | Show the whole drawing (it also fits once when the first shape appears) |
+| **Fit** (the first button above the canvas) | Show the whole drawing (it also fits once when the first shape appears) |
 | Hover a vertex | Shows its coordinates |
 
 The y axis points **up**, as in a maths book (not down as on a screen).
@@ -72,15 +73,16 @@ The y axis points **up**, as in a maths book (not down as on a screen).
 
 ### Appearance
 
-**Dark theme**, **Point radius**, **Line width** and **Font size**. Settings
-are saved in `localStorage`.
+**Theme** (Light | Dark), **Point Radius**, **Line Width** and **Font Size**.
+Settings are saved in `localStorage`.
 
 ## Algorithms
 
 Open the **Algos** tab. The search box filters by name and keywords (`hull`,
-`shoelace`, `nearest` …); every title has an **(i)** that explains the output.
-**Turn all off** switches everything off. The result is also written next to
-the name (for example `· h=5`) and explained under the toggle.
+`shoelace`, `nearest` …); every title has an **(i)** that explains the output
+when you hover or focus it. Each algorithm is a **Hide | Show** switch, and
+**Turn all off** switches everything off. The result is also written at the
+right of the title (for example `h=5`) and explained under the switch.
 
 | Group | Algorithm | Reads | Shows |
 | --- | --- | --- | --- |
@@ -112,7 +114,7 @@ with a tolerance of 10⁻⁹.
 
 ## Undo and Redo
 
-**Undo** / **Redo** buttons, or `Ctrl+Z` and `Ctrl+Y` (`Ctrl+Shift+Z`; `⌘` on a
+The **Undo** and **Redo** buttons at the top right of the canvas, or `Ctrl+Z` and `Ctrl+Y` (`Ctrl+Shift+Z`; `⌘` on a
 Mac). Typing is grouped: a pause of about half a second ends a step. Loading an
 example, importing, or opening a link is one step, and a drag from pick-up to
 drop is one step. Inside a dialog the text box keeps its own undo.
@@ -121,7 +123,7 @@ drop is one step. Inside a dialog the text box keeps its own undo.
 
 ### Share
 
-**Share** opens a dialog with a **Link** and a code. The link always holds the
+**Share** (bottom-left corner) opens a dialog with a **Link** and a code. The link always holds the
 input text; tick what else to carry:
 
 | Option | What the link carries |
@@ -140,12 +142,12 @@ size is capped.
 
 ### Import
 
-**Import** takes a pasted link or code, or a downloaded file (**Choose
+**Import** (under the canvas) takes a pasted link or code, or a downloaded file (**Choose
 file…**), and replaces the current input.
 
 ### Export
 
-**Export** writes the shapes as input for a solution or a stress test:
+**Export** (under the canvas) opens **Export Input**, which writes the shapes as input for a solution or a stress test:
 
 | Format | Output |
 | --- | --- |
@@ -155,12 +157,12 @@ file…**), and replaces the current input.
 
 Only shapes of the chosen kind are written (the number beside each name says
 how many there are). **Decimals** (0 to 9) rounds and drops trailing zeros.
-**Copy** or **Download .txt**.
+**Download file** or **Copy**.
 
 ### Image
 
-**Image** downloads the picture as **PNG** (twice the size on screen) or
-**SVG** (text stays real text). Tick **Frame the whole drawing** to frame
+**Download PNG** and **SVG** (under the canvas) open **Download Image**, which saves the picture as **PNG** (twice the size on screen) or
+**SVG** (text stays real text); the two chips at the top switch between them. Tick **Frame the whole drawing** to frame
 everything instead of the current view, and **Transparent background** to
 leave the background out.
 

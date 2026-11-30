@@ -63,8 +63,8 @@ describe("toSvg", () => {
 
   it("follows the theme", () => {
     const dark = svg("1 1", undefined, DEFAULT_IMAGE_OPTIONS, { ...DEFAULT_SETTINGS, theme: "dark" });
-    expect(dark).toContain("#242424");
-    expect(svg("1 1")).toContain("#fafafa");
+    expect(dark).toContain("#292929");
+    expect(svg("1 1")).toContain("#f5f5f5");
   });
 
   it("draws overlays, dashed segments and labels", () => {
