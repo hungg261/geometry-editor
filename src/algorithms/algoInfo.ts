@@ -93,4 +93,18 @@ export const algoInfo: Record<AlgoId, string> = {
     "touching points: 4 when the circles are apart, 3 when they touch outside, " +
     "2 when they cross, 1 when they touch inside, none when one lies inside the " +
     "other.",
+  halfPlanes:
+    "The region that is on the LEFT of every line (L a b, going from a to b). " +
+    "Sorted by angle with a deque in O(n log n). Whole-number input is decided " +
+    "exactly with big integers, so a region that is only a point or a segment is " +
+    "told apart from an empty one (for up to about 60 lines). A region that has " +
+    "no end is drawn up to a frame and marked unbounded.",
+  cutPolygon:
+    "Cuts the first polygon with the first line (L a b) into the part on its " +
+    "left (green) and the part on its right (grey), with both areas. The polygon " +
+    "must be convex.",
+  convexIntersection:
+    "The overlap of the first two polygons, which must both be convex, as the " +
+    "intersection of all their edge half-planes. The result may also be a single " +
+    "point, a segment, or empty; whole numbers are decided exactly.",
 };

@@ -15,7 +15,7 @@ share-link idea.
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
-| **Algorithms** | 19 algorithms in five groups, with search; an algorithm that would show nothing is struck through and says why |
+| **Algorithms** | 22 algorithms in six groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
@@ -142,6 +142,9 @@ shown open (without changing its remembered state).
 | | Circle & circle intersections | circles | Every pair classified as apart / touch outside / cross / touch inside / inside / the same; crossing points red, touching points green; title `k pts`. Limited to 300 circles |
 | | Tangents from points | the first circle, points | The tangent segments from each point to the first circle (2 from outside, 1 from the circle, none from inside) |
 | | Common tangents | the first two circles | Up to 4 common tangents drawn between their touching points: 4 apart, 3 touching outside, 2 crossing, 1 touching inside, 0 nested; title `k tangents` |
+| Half-planes & clipping | Half-plane intersection | lines (`L`) | The region on the **left** of every `L a b` (going from `a` to `b`), filled green; title `k=…` with its vertices and area. A region with no end is drawn up to a frame and called `unbounded`; one that is a point or a segment is told from an empty one (up to about 60 lines). Decided with exact integers for whole numbers |
+| | Cut polygon by a line | the first polygon (convex), the first line | The left part in green and the right part in grey, with both areas; title `left \| right` |
+| | Convex polygon intersection | the first two polygons (convex) | The overlap, filled green; title `k vertices`, or `point` / `segment` / `empty` |
 
 **Plain points work as a polygon.** *Polygon area* and the whole *Polygon checks*
 group (except *Minkowski sum*) use the polygons of the input, and when there is
@@ -184,6 +187,9 @@ numbers) count as segments; lines and rays are drawn but not used.
 | No circle, or no line / ray / segment | Circle & line intersections |
 | Fewer than 2 circles | Circle & circle intersections, Common tangents |
 | No circle, or no points | Tangents from points |
+| No line (`L`) | Half-plane intersection |
+| No polygon, no line, or the first polygon is not convex | Cut polygon by a line |
+| Fewer than 2 polygons, or the first two are not convex | Convex polygon intersection |
 
 An algorithm that is already on stays on (struck through) and can be switched
 off; it wakes up again when the input fits. Segment intersections tries every
