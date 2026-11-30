@@ -7,6 +7,7 @@ import {
 import { MAX_SCALE, MIN_SCALE, Viewport } from "../canvas/viewport";
 import { Settings, sanitizeSettings } from "./settings";
 import { MAX_TABS } from "./workspace";
+import { Drawings, drawingsForShare, sanitizeDrawings } from "./drawings";
 
 /* NOTE: <<- Summary ->>
  * A share link / code holds the input text plus, if the sender ticks them, the
@@ -29,15 +30,17 @@ export interface ShareData {
   viewport?: Viewport;
   settings?: Settings;
   algos?: { on: AlgoOn; options: AlgoOptions };
+  drawings?: Drawings; // pen strokes and text notes (ids are given anew when read)
 }
 
 export interface ShareParts {
   view: boolean;
   algos: boolean;
   settings: boolean;
+  drawings: boolean;
 }
 
-export const NO_PARTS: ShareParts = { view: false, algos: false, settings: false };
+export const NO_PARTS: ShareParts = { view: false, algos: false, settings: false, drawings: false };
 
 export const MAX_TEXT = 1_000_000; // characters of input text
 const MAX_JSON_BYTES = 4 * 1024 * 1024; // decompressed size cap
@@ -105,7 +108,9 @@ const canCompress = (): boolean =>
 /* ----------------------------------------------------------- encode/decode */
 
 export async function encodeShare(data: ShareData): Promise<string> {
-  const json = new TextEncoder().encode(JSON.stringify(data));
+  // NOTE: ids are only for this session: they are left out of the link
+  const wire = data.drawings ? { ...data, drawings: drawingsForShare(data.drawings) } : data;
+  const json = new TextEncoder().encode(JSON.stringify(wire));
   if (canCompress()) {
     try {
       const z = await pipe(json, new CompressionStream("deflate-raw"), Infinity);
@@ -173,6 +178,8 @@ export function sanitizeShare(raw: unknown): ShareData | null {
   if (isObj(raw.settings)) out.settings = sanitizeSettings(raw.settings);
   const algos = sanitizeAlgos(raw.algos);
   if (algos) out.algos = algos;
+  const drawings = sanitizeDrawings(raw.drawings);
+  if (drawings) out.drawings = drawings;
   return out;
 }
 
@@ -234,6 +241,7 @@ export function buildShareData(
     settings: Settings;
     algoOn: AlgoOn;
     algoOptions: AlgoOptions;
+    drawings?: Drawings;
   },
   parts: ShareParts,
 ): ShareData {
@@ -245,6 +253,9 @@ export function buildShareData(
   if (parts.view) data.viewport = state.viewport;
   if (parts.settings) data.settings = state.settings;
   if (parts.algos) data.algos = { on: state.algoOn, options: state.algoOptions };
+  if (parts.drawings && state.drawings && (state.drawings.strokes.length > 0 || state.drawings.notes.length > 0)) {
+    data.drawings = state.drawings;
+  }
   return data;
 }
 

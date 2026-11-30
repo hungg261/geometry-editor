@@ -19,6 +19,7 @@ const PARTS: { key: keyof ShareParts; label: string; hint: string }[] = [
   { key: "view", label: "View", hint: "The zoom and the part of the plane you are looking at." },
   { key: "algos", label: "Algorithms", hint: "Which algorithms are on, and their options." },
   { key: "settings", label: "Settings", hint: "Theme, sizes, grid and the other settings." },
+  { key: "drawings", label: "Drawings", hint: "The pen strokes and text notes drawn on the plane." },
 ];
 
 function ShareScreen({ getData, onClose }: Props) {

@@ -110,6 +110,11 @@ export class WorkspaceDoc {
     pushHistory(this.swap(prev, ws));
   }
 
+  /* NOTE: new pen strokes / notes, its own step */
+  setDrawings(drawings: Workspace["drawings"]): void {
+    this.replace({ ...this.current, drawings });
+  }
+
   /* NOTE: switch tab. Not a step; but the "last saved" snapshot moves with it
    * so that the next edit's undo returns to the tab that was edited */
   select(id: number): void {

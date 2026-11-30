@@ -17,9 +17,10 @@ share-link idea.
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
 | **Algorithms** | 24 algorithms in seven groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Build…** | Makes a new case out of the current tab (hull, triangles, Minkowski sum, overlap, centroid, enclosing circle, rectangle, translate, rotate, scale, reflect) |
+| **Drawings** | **Pen**, **Eraser** and **Text** notes on the plane, in the image and in a share link |
 | **Colours** | `@red` … at the end of a line, and a **Paint** tool to click shapes into a colour |
 | **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
-| **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes and whole drags |
+| **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes, drawings and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
 | **Look** | Light / dark theme, point radius, line width, font size |
 
@@ -137,11 +138,26 @@ Adding, duplicating and deleting a tab are **Undo** steps; switching tab is not,
 
 ## Canvas
 
-The two buttons beside **Fit** pick the tool. **Move** is the normal one (below). With **Paint** a row of colours
+The buttons beside **Fit** pick the tool: **Move**, **Paint**, **Pen**, **Eraser** and **Text**. **Move** is the normal one (below). With **Paint** a row of colours
 appears under the toolbar (the twelve names and **none**); click a shape to give it the chosen colour (a polygon
 or circle is hit on its outline or inside), **Alt**-click, or the **none** swatch, takes the colour away. Each click
 rewrites the `@colour` at the end of that shape's line and is one **Undo** step. A point inside an `n` block is
 coloured on its own line, a polygon from a `G n` block on its header.
+
+**Drawings.** **Pen**, **Eraser** and **Text** make notes on top of the plane. They are kept in world coordinates
+(they stay on the same spot when you zoom or move), they are not part of the input text and no algorithm sees
+them, and there is one layer for all tabs.
+
+| Tool | What it does |
+| --- | --- |
+| **Pen** | Drag to draw freehand. Under the toolbar: the twelve colours, **Pen width** (1 to 24 px) and **Pen opacity** (10 to 100 %). The stroke is simplified when you let go; a click leaves a dot. One stroke is one **Undo** step |
+| **Eraser** | Drag over strokes and notes to delete them; everything passed over goes in one **Undo** step. **Eraser size** sets the reach |
+| **Text** | Click on the plane to write a note: **Enter** finishes, **Shift+Enter** starts a new line, **Esc** cancels, and clicking elsewhere finishes too. Click a note to edit it; emptying it deletes it. Colours, **Text size** (8 to 64 px) and **Bold** are under the toolbar |
+| **Clear drawings · N** | Under the toolbar for Pen, Eraser and Text: removes every stroke and note (**Undo** brings them back) |
+
+Notes are real text in the **SVG** and strokes are real polylines with their opacity; PNG draws the same picture.
+A drawing is saved in a **Share** link when you tick **Drawings**; at most 500 strokes, 50 000 points in all and
+200 notes of 5000 characters.
 
 | Action | What it does |
 | --- | --- |
@@ -296,6 +312,7 @@ input text (every tab, when there are several); tick what else to carry:
 | **View** | The zoom and the part of the plane you are looking at |
 | **Algorithms** | Which algorithms are on, and their options |
 | **Settings** | Theme, sizes, grid and the other settings. They are used for the visit only and saved only if you change something |
+| **Drawings** | The pen strokes and text notes (the link grows with them, the character count is shown) |
 
 **Copy link**, **Copy code** and **Download file** (readable JSON) are there,
 with a character count. Everything lives in the URL hash
@@ -332,7 +349,7 @@ then each tab in the chosen format, one after the other; **This tab** writes onl
 **Download PNG** and **SVG** (under the canvas) open **Download Image**, which saves the picture as **PNG** (twice the size on screen) or
 **SVG** (text stays real text); the two chips at the top switch between them. Tick **Frame the whole drawing** to frame
 everything instead of the current view, and **Transparent background** to
-leave the background out. The other tabs that are shown are faded in, as on screen. A preview of the picture is shown in the dialog and follows these options.
+leave the background out. The other tabs that are shown are faded in, and the drawings are on top, as on screen. A preview of the picture is shown in the dialog and follows these options.
 
 ## Development
 
@@ -354,7 +371,7 @@ any static host serving `dist/` will do.
 | `src/algorithms/` | The algorithms, `algoRegistry.ts` (data for the panel) and `algoInfo.ts` (help text) |
 | `src/canvas/` | Viewport maths, hit testing, and rendering: `renderScene` draws through a `Renderer`, with one back end for the canvas / PNG and one for SVG, so they cannot drift apart |
 | `src/random/` | The generator for the Random dialog and its saved configuration |
-| `src/state/` | Undo history, the workspace (tabs) and its undo document, settings, share links |
+| `src/state/` | Undo history, the workspace (tabs, drawings) and its undo document, colours, settings, share links |
 | `src/components/` | Panels and dialogs |
 
 ## Credits

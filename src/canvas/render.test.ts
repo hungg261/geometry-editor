@@ -179,3 +179,73 @@ describe("shape colours", () => {
     expect(out).not.toContain(colorHex("red", "light"));
   });
 });
+
+describe("pen strokes and text notes", () => {
+  const drawings = (d: object) => d as Parameters<typeof renderScene>[5]["drawings"];
+  const svg = (d: object) => {
+    const r = new SvgRenderer(400, 300, 12);
+    renderScene(r, 400, 300, DEFAULT_VIEWPORT, parseInput(""), {
+      settings: { ...DEFAULT_SETTINGS, showGrid: false, showAxes: false },
+      drawings: drawings(d),
+    });
+    return r.finish();
+  };
+  const stroke = (over: object = {}) => ({ id: 1, pts: [0, 0, 1, 1, 2, 0], color: "red", width: 5, alpha: 0.5, ...over });
+  const note = (over: object = {}) => ({ id: 2, x: 0, y: 0, text: "hello", color: "blue", size: 20, bold: true, ...over });
+
+  it("a stroke is a round polyline with its colour, width and opacity", () => {
+    const out = svg({ strokes: [stroke()], notes: [] });
+    expect(out).toContain("<polyline");
+    expect(out).toContain('stroke="' + colorHex("red", "light") + '"');
+    expect(out).toContain('stroke-width="5"');
+    expect(out).toContain('stroke-opacity="0.5"');
+    expect(out).toContain('stroke-linecap="round"');
+  });
+  it("a one-point stroke is a dot", () => {
+    const out = svg({ strokes: [stroke({ pts: [1, 1] })], notes: [] });
+    expect(out).toContain("<circle");
+    expect(out).toContain('fill-opacity="0.5"');
+  });
+  it("a note is real text with its size, weight and colour; lines are separate", () => {
+    const out = svg({ strokes: [], notes: [note({ text: "one\ntwo" })] });
+    expect(out).toContain(">one</text>");
+    expect(out).toContain(">two</text>");
+    expect(out).toContain('font-size="20"');
+    expect(out).toContain('font-weight="bold"');
+    expect(out).toContain('fill="' + colorHex("blue", "light") + '"');
+  });
+  it("text is escaped", () => {
+    expect(svg({ strokes: [], notes: [note({ text: "a<b & c" })] })).toContain("a&lt;b &amp; c");
+  });
+  it("a plain note has no font overrides", () => {
+    const out = svg({ strokes: [], notes: [note({ size: 20, bold: false })] });
+    expect(out).not.toContain("font-weight");
+  });
+  it("drawings are painted after the shapes, so they are on top", () => {
+    const r = new SvgRenderer(400, 300, 12);
+    renderScene(r, 400, 300, DEFAULT_VIEWPORT, parseInput("S 0 0 4 4"), {
+      settings: { ...DEFAULT_SETTINGS, showGrid: false, showAxes: false },
+      drawings: drawings({ strokes: [stroke()], notes: [] }),
+    });
+    const out = r.finish();
+    expect(out.indexOf("<polyline")).toBeGreaterThan(out.indexOf("<line"));
+  });
+  it("a dark theme gives the dark shade", () => {
+    const r = new SvgRenderer(400, 300, 12);
+    renderScene(r, 400, 300, DEFAULT_VIEWPORT, parseInput(""), {
+      settings: { ...DEFAULT_SETTINGS, theme: "dark", showGrid: false, showAxes: false },
+      drawings: drawings({ strokes: [stroke()], notes: [] }),
+    });
+    expect(r.finish()).toContain(colorHex("red", "dark"));
+  });
+  it("the canvas renderer sets and restores the font for a note", () => {
+    const calls: string[] = [];
+    const ctx = new Proxy({}, { get: () => () => undefined, set: (_t, k, v) => (k === "font" && calls.push(String(v)), true) }) as unknown as CanvasRenderingContext2D;
+    drawScene(ctx, 400, 300, DEFAULT_VIEWPORT, parseInput(""), {
+      settings: { ...DEFAULT_SETTINGS, showGrid: false, showAxes: false },
+      drawings: drawings({ strokes: [], notes: [note()] }),
+    });
+    expect(calls.some((c) => c.startsWith("bold 20px"))).toBe(true);
+    expect(calls[calls.length - 1]).toBe(calls[0]);
+  });
+});

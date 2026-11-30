@@ -10,7 +10,9 @@ import GeoCanvas, { GeoCanvasHandle } from "./canvas/GeoCanvas";
 import { DEFAULT_VIEWPORT, Viewport } from "./canvas/viewport";
 import AlgoPanel from "./components/AlgoPanel";
 import CanvasToolbar, { Tool } from "./components/CanvasToolbar";
-import PaintBar from "./components/PaintBar";
+import ToolOptions from "./components/ToolOptions";
+import { DEFAULT_ERASER, DEFAULT_PEN, DEFAULT_TEXT_STYLE } from "./canvas/tools";
+import { NO_DRAWINGS, addNote, addStroke, editNote, removeIds } from "./state/drawings";
 import { ColorName } from "./state/colors";
 import { paintShape } from "./input/paint";
 import CornerBar from "./components/CornerBar";
@@ -86,6 +88,9 @@ function App() {
   const [randomNotice, setRandomNotice] = useState("");
   const [tool, setTool] = useState<Tool>("move");
   const [paintColor, setPaintColor] = useState<ColorName | null>("red");
+  const [pen, setPen] = useState(DEFAULT_PEN);
+  const [textStyle, setTextStyle] = useState(DEFAULT_TEXT_STYLE);
+  const [eraser, setEraser] = useState(DEFAULT_ERASER);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("modes");
   const [focusSearch, setFocusSearch] = useState(false);
   const onSearchFocused = useCallback(() => setFocusSearch(false), []);
@@ -149,8 +154,11 @@ function App() {
   // NOTE: an opened link or import replaces the input as one undo step
   const applyData = useCallback(
     (data: ShareData) => {
-      if (data.tabs) d.replace(makeWorkspace(data.tabs, data.active));
-      else d.set(data.text);
+      // NOTE: a link without drawings keeps the ones you have
+      const base = data.tabs
+        ? makeWorkspace(data.tabs, data.active)
+        : { ...d.workspace, tabs: d.workspace.tabs.map((t) => (t.id === d.workspace.active ? { ...t, text: data.text } : t)) };
+      d.replace({ ...base, drawings: data.drawings ?? d.workspace.drawings });
       if (data.settings) {
         linkSettings.current = data.settings;
         setSettings(data.settings);
@@ -216,6 +224,7 @@ function App() {
         settings,
         algoOn,
         algoOptions,
+        drawings: d.workspace.drawings,
       },
       parts,
     );
@@ -298,9 +307,20 @@ function App() {
           onRedo={() => d.redo()}
           onFit={() => canvas.current?.fit()}
         />
-        {tool === "paint" && (
-          <PaintBar color={paintColor} theme={settings.theme} onColor={setPaintColor} />
-        )}
+        <ToolOptions
+          tool={tool}
+          theme={settings.theme}
+          paintColor={paintColor}
+          onPaintColor={setPaintColor}
+          pen={pen}
+          onPen={setPen}
+          text={textStyle}
+          onText={setTextStyle}
+          eraser={eraser}
+          onEraser={setEraser}
+          drawingCount={ws.drawings.strokes.length + ws.drawings.notes.length}
+          onClearDrawings={() => d.setDrawings(NO_DRAWINGS)}
+        />
         <div className="relative min-h-0 flex-1 select-none overflow-hidden rounded-lg border-2 border-border bg-block shadow shadow-shadow hover:border-border-hover">
           <GeoCanvas
             ref={canvas}
@@ -308,6 +328,19 @@ function App() {
             others={others}
             onActivate={(id) => d.select(id)}
             tool={tool}
+            drawings={ws.drawings}
+            pen={pen}
+            eraserRadius={eraser}
+            text={textStyle}
+            onStroke={(pts) => d.setDrawings(addStroke(d.workspace.drawings, { pts, color: pen.color, width: pen.width, alpha: pen.alpha }))}
+            onErase={(ids) => d.setDrawings(removeIds(d.workspace.drawings, ids))}
+            onNote={(n) =>
+              d.setDrawings(
+                n.id !== undefined
+                  ? editNote(d.workspace.drawings, n.id, n.text)
+                  : addNote(d.workspace.drawings, { x: n.x, y: n.y, text: n.text, ...textStyle }),
+              )
+            }
             onPaint={(shape, alt) => {
               const next = paintShape(d.text, parseInput(d.text), shape, paintColor, alt || paintColor === null);
               if (next !== null) d.set(next);
@@ -397,6 +430,7 @@ function App() {
         <ImageScreen
           scene={scene}
           others={others}
+          drawings={ws.drawings}
           viewport={viewport}
           size={canvas.current?.size() ?? { w: 0, h: 0 }}
           settings={settings}

@@ -2,6 +2,7 @@ import { Overlay, Scene } from "../types";
 import { Settings } from "../state/settings";
 import { sceneBBox } from "../geometry/shapes";
 import { Ghost, drawScene, renderScene } from "./render";
+import { Drawings } from "../state/drawings";
 import { SvgRenderer } from "./renderer";
 import { Viewport, fitBBox } from "./viewport";
 
@@ -38,12 +39,14 @@ export function toSvg(
   overlay: Overlay | undefined,
   opts: ImageOptions,
   ghosts: Ghost[] = [],
+  drawings?: Drawings,
 ): string {
   const svg = new SvgRenderer(w, h, settings.fontSize);
   renderScene(svg, w, h, vp, scene, {
     settings,
     overlay,
     ghosts,
+    drawings,
     transparent: opts.transparent,
   });
   return svg.finish();
@@ -59,6 +62,7 @@ export function renderPng(
   overlay: Overlay | undefined,
   opts: ImageOptions,
   ghosts: Ghost[] = [],
+  drawings?: Drawings,
   pixelRatio = 2,
 ): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
@@ -71,6 +75,7 @@ export function renderPng(
     settings,
     overlay,
     ghosts,
+    drawings,
     transparent: opts.transparent,
   });
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));

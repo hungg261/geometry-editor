@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -9,6 +10,10 @@ import { Overlay, Point, Scene, SrcRef } from "../types";
 import { Settings } from "../state/settings";
 import { sceneBBox, shapeVertices } from "../geometry/shapes";
 import { VertexHit, hitGhost, hitShape, hitVertex } from "./hitTest";
+import { drawingsAt, noteAt } from "./drawingHit";
+import { DEFAULT_ERASER, DEFAULT_PEN, DEFAULT_TEXT_STYLE, PenStyle, TextStyle, Tool } from "./tools";
+import { Drawings, NO_DRAWINGS, roundCoords, simplify } from "../state/drawings";
+import { colorHex } from "../state/colors";
 import { drawScene } from "./render";
 import { tabColor } from "../state/tabColors";
 import {
@@ -16,6 +21,7 @@ import {
   fitBBox,
   panBy,
   snapPoint,
+  toScreen,
   toWorld,
   zoomAt,
 } from "./viewport";
@@ -40,7 +46,15 @@ interface Props {
   scene: Scene; // the active tab
   others?: OtherTab[]; // the other tabs that are shown, faded
   onActivate?: (id: number) => void; // a click on a vertex of another tab
-  tool?: "move" | "paint";
+  tool?: Tool;
+  drawings?: Drawings;
+  pen?: PenStyle;
+  eraserRadius?: number;
+  text?: TextStyle;
+  onStroke?: (pts: number[]) => void; // Pen: a finished stroke, world units
+  onErase?: (ids: number[]) => void; // Eraser: everything it passed over
+  // Text: a note was written (id set when an old one was edited; empty text deletes it)
+  onNote?: (n: { id?: number; x: number; y: number; text: string }) => void;
   onPaint?: (shape: number, alt: boolean) => void; // Paint tool: a click on a shape
   viewport: Viewport;
   onViewport: (vp: Viewport) => void;
@@ -54,7 +68,19 @@ interface Props {
 
 type Drag =
   | { kind: "pan"; x: number; y: number }
-  | { kind: "vertex"; ref: SrcRef };
+  | { kind: "vertex"; ref: SrcRef }
+  | { kind: "pen"; last: Point }
+  | { kind: "erase"; ids: Set<number> };
+
+interface Editing {
+  id?: number;
+  x: number; // world position of the top-left corner
+  y: number;
+  text: string;
+  color: TextStyle["color"];
+  size: number;
+  bold: boolean;
+}
 
 const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
   props,
@@ -69,6 +95,15 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
   const [hover, setHover] = useState<VertexHit | null>(null);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<Drag | null>(null);
+  const [liveStroke, setLiveStroke] = useState<number[] | null>(null);
+  const strokeRef = useRef<number[]>([]);
+  const [erased, setErased] = useState<number[]>([]);
+  const [editing, setEditingState] = useState<Editing | null>(null);
+  const editingRef = useRef<Editing | null>(null);
+  const setEditing = (e: Editing | null) => {
+    editingRef.current = e;
+    setEditingState(e);
+  };
 
   // NOTE: handlers read the latest values through refs, never stale closures
   const live = useRef({ ...props, size });
@@ -137,6 +172,18 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
+  // NOTE: what is painted: the drawings without the strokes being erased and the
+  // note being edited, plus the stroke that is being drawn
+  const pen = props.pen ?? DEFAULT_PEN;
+  const shownDrawings = useMemo(() => {
+    const base = props.drawings ?? NO_DRAWINGS;
+    const hide = new Set(erased);
+    if (editing?.id !== undefined) hide.add(editing.id);
+    const strokes = base.strokes.filter((s) => !hide.has(s.id));
+    if (liveStroke) strokes.push({ id: -1, pts: liveStroke, color: pen.color, width: pen.width, alpha: pen.alpha });
+    return { strokes, notes: base.notes.filter((n) => !hide.has(n.id)) };
+  }, [props.drawings, erased, editing?.id, liveStroke, pen.color, pen.width, pen.alpha]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || size.w <= 0 || size.h <= 0) return;
@@ -150,19 +197,72 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
       settings,
       overlay,
       ghosts: (others ?? []).map((o) => ({ scene: o.scene, color: tabColor(o.id) })),
+      drawings: shownDrawings,
       hover: dragging ? null : hover,
     });
-  }, [scene, others, viewport, settings, overlay, hover, dragging, size]);
+  }, [scene, others, viewport, settings, overlay, hover, dragging, size, shownDrawings]);
 
   const localPoint = (e: React.PointerEvent): Point => {
     const r = canvasRef.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
+  const commitEditing = () => {
+    const ed = editingRef.current;
+    if (!ed) return;
+    setEditing(null);
+    live.current.onNote?.({ id: ed.id, x: ed.x, y: ed.y, text: ed.text });
+  };
+
+  const eraseAt = (d: Extract<Drag, { kind: "erase" }>, s: Point) => {
+    const { viewport: vp, size: sz } = live.current;
+    const ids = drawingsAt(live.current.drawings ?? NO_DRAWINGS, vp, sz.w, sz.h, s.x, s.y, live.current.eraserRadius ?? DEFAULT_ERASER);
+    let added = false;
+    for (const id of ids) {
+      if (!d.ids.has(id)) {
+        d.ids.add(id);
+        added = true;
+      }
+    }
+    if (added) setErased([...d.ids]);
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     const { scene: sc, viewport: vp, size: sz } = live.current;
     const s = localPoint(e);
+    // NOTE: a click elsewhere finishes the note being written first
+    commitEditing();
+    const tool = live.current.tool;
+    if (tool === "pen") {
+      canvasRef.current!.setPointerCapture(e.pointerId);
+      setDragging(true);
+      const w = toWorld(vp, sz.w, sz.h, s);
+      strokeRef.current = [w.x, w.y];
+      setLiveStroke([w.x, w.y]);
+      drag.current = { kind: "pen", last: s };
+      return;
+    }
+    if (tool === "eraser") {
+      canvasRef.current!.setPointerCapture(e.pointerId);
+      setDragging(true);
+      const d = { kind: "erase" as const, ids: new Set<number>() };
+      drag.current = d;
+      eraseAt(d, s);
+      return;
+    }
+    if (tool === "text") {
+      const style = live.current.text ?? DEFAULT_TEXT_STYLE;
+      const note = noteAt((live.current.drawings ?? NO_DRAWINGS).notes, vp, sz.w, sz.h, s.x, s.y);
+      if (note) {
+        setEditing({ id: note.id, x: note.x, y: note.y, text: note.text, color: note.color, size: note.size, bold: note.bold });
+      } else {
+        const w = toWorld(vp, sz.w, sz.h, s);
+        setEditing({ x: w.x, y: w.y, text: "", ...style });
+      }
+      e.preventDefault(); // NOTE: keep the focus for the box that opens
+      return;
+    }
     if (live.current.tool === "paint") {
       const shape = hitShape(sc, vp, sz.w, sz.h, s.x, s.y);
       if (shape !== null) {
@@ -207,7 +307,17 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
       );
       return;
     }
-    if (d.kind === "pan") {
+    if (d.kind === "pen") {
+      // NOTE: a point only when the pen has moved a pixel or two
+      if (Math.hypot(s.x - d.last.x, s.y - d.last.y) >= 1.5) {
+        const w = toWorld(vp, sz.w, sz.h, s);
+        strokeRef.current.push(w.x, w.y);
+        setLiveStroke(strokeRef.current.slice());
+        drag.current = { kind: "pen", last: s };
+      }
+    } else if (d.kind === "erase") {
+      eraseAt(d, s);
+    } else if (d.kind === "pan") {
       live.current.onViewport(panBy(vp, s.x - d.x, s.y - d.y));
       drag.current = { kind: "pan", x: s.x, y: s.y };
     } else {
@@ -225,15 +335,34 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
       canvasRef.current.releasePointerCapture(e.pointerId);
     }
     if (d?.kind === "vertex") live.current.onDragEnd();
+    if (d?.kind === "pen") {
+      const tol = 0.6 / live.current.viewport.scale;
+      const pts = roundCoords(simplify(strokeRef.current, tol));
+      strokeRef.current = [];
+      setLiveStroke(null);
+      live.current.onStroke?.(pts);
+    }
+    if (d?.kind === "erase") {
+      setErased([]);
+      live.current.onErase?.([...d.ids]);
+    }
   };
 
-  const cursor = dragging
-    ? "grabbing"
-    : hover
-      ? "move"
-      : overOther
-        ? "pointer"
-        : "grab";
+  const tool = props.tool;
+  const cursor =
+    tool === "pen"
+      ? "crosshair"
+      : tool === "eraser"
+        ? "cell"
+        : tool === "text"
+          ? "text"
+          : dragging
+            ? "grabbing"
+            : hover
+              ? "move"
+              : overOther
+                ? "pointer"
+                : "grab";
 
   return (
     <div ref={wrapRef} className="relative h-full w-full overflow-hidden">
@@ -247,11 +376,49 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
           touchAction: "none",
         }}
         onPointerDown={onPointerDown}
+        onMouseDown={(e) => {
+          // NOTE: the Text tool opens a box that must keep the focus
+          if (props.tool === "text") e.preventDefault();
+        }}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onPointerLeave={() => !drag.current && setHover(null)}
       />
+      {editing && (
+        <textarea
+          aria-label="Note text"
+          autoFocus
+          value={editing.text}
+          rows={Math.max(1, editing.text.split("\n").length)}
+          spellCheck={false}
+          onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setEditing(null);
+            } else if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              commitEditing();
+            }
+          }}
+          onBlur={commitEditing}
+          className="absolute resize-none overflow-hidden whitespace-pre rounded-sm border border-dashed border-border-active bg-transparent p-0 leading-tight outline-none"
+          style={{
+            ...(() => {
+              const at = toScreen(viewport, size.w, size.h, { x: editing.x, y: editing.y });
+              return { left: at.x, top: at.y };
+            })(),
+            minWidth: "6ch",
+            width: `${Math.max(6, ...editing.text.split("\n").map((l) => l.length + 1))}ch`,
+            fontSize: editing.size,
+            fontWeight: editing.bold ? "bold" : "normal",
+            lineHeight: 1.25,
+            color: colorHex(editing.color, settings.theme),
+          }}
+        />
+      )}
     </div>
   );
 });

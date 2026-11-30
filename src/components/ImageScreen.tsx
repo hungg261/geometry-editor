@@ -3,6 +3,7 @@ import ModalPortal from "./ModalPortal";
 import { Overlay, Scene } from "../types";
 import { tabColor } from "../state/tabColors";
 import { OtherTab } from "../canvas/GeoCanvas";
+import { Drawings } from "../state/drawings";
 import { Settings } from "../state/settings";
 import { Viewport } from "../canvas/viewport";
 import {
@@ -21,6 +22,7 @@ export type ImageFormat = "png" | "svg";
 interface Props {
   scene: Scene;
   others?: OtherTab[]; // the other tabs that are shown on the plane
+  drawings?: Drawings; // pen strokes and text notes
   viewport: Viewport;
   size: { w: number; h: number };
   settings: Settings;
@@ -32,6 +34,7 @@ interface Props {
 function ImageScreen({
   scene,
   others = [],
+  drawings,
   viewport,
   size,
   settings,
@@ -57,23 +60,23 @@ function ImageScreen({
       ready
         ? "data:image/svg+xml;charset=utf-8," +
           encodeURIComponent(
-            toSvg(scene, imageViewport(extent, viewport, size.w, size.h, opts), size.w, size.h, settings, overlay, opts, ghosts),
+            toSvg(scene, imageViewport(extent, viewport, size.w, size.h, opts), size.w, size.h, settings, overlay, opts, ghosts, drawings),
           )
         : "",
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, scene, others, viewport, size.w, size.h, settings, overlay, opts],
+    [ready, scene, others, drawings, viewport, size.w, size.h, settings, overlay, opts],
   );
 
   const download = async () => {
     if (format === "svg") {
       downloadText(
-        toSvg(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts),
+        toSvg(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts, drawings),
         "geometry.svg",
         "image/svg+xml",
       );
       return;
     }
-    const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts);
+    const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts, drawings);
     if (blob) {
       setError("");
       downloadBlob(blob, "geometry.png");

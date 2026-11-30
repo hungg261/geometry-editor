@@ -5,10 +5,11 @@ interface Props {
   color: ColorName | null; // null = take the colour away
   theme: Theme;
   onColor: (c: ColorName | null) => void;
+  allowNone?: boolean; // the "none" swatch (Paint only)
 }
 
 /* NOTE: the colours of the Paint tool, shown under the toolbar while it is on */
-function PaintBar({ color, theme, onColor }: Props) {
+function PaintBar({ color, theme, onColor, allowNone = true }: Props) {
   const ring = "ring-2 ring-offset-1 ring-border-active ring-offset-block";
   return (
     <div
@@ -28,6 +29,7 @@ function PaintBar({ color, theme, onColor }: Props) {
           onClick={() => onColor(name)}
         />
       ))}
+      {allowNone && (
       <button
         role="radio"
         aria-checked={color === null}
@@ -38,6 +40,7 @@ function PaintBar({ color, theme, onColor }: Props) {
       >
         none
       </button>
+      )}
     </div>
   );
 }

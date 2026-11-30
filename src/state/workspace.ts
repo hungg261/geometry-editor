@@ -1,3 +1,5 @@
+import { Drawings, NO_DRAWINGS } from "./drawings";
+
 /* NOTE: <<- Summary ->>
  * Several test cases ("tabs") in one editor. A Workspace is immutable plain
  * data: every function returns a new one, so history can keep snapshots.
@@ -13,6 +15,7 @@ export interface Tab {
 export interface Workspace {
   tabs: Tab[];
   active: number; // id of the active tab
+  drawings: Drawings; // pen strokes and text notes: one layer for every tab
 }
 
 export const MAX_TABS = 50;
@@ -20,11 +23,11 @@ export const MAX_TABS = 50;
 let counter = 0;
 const freshId = (): number => ++counter;
 
-export function makeWorkspace(texts: string[], active = 0): Workspace {
+export function makeWorkspace(texts: string[], active = 0, drawings: Drawings = NO_DRAWINGS): Workspace {
   const list = texts.length > 0 ? texts.slice(0, MAX_TABS) : [""];
   const tabs = list.map((text) => ({ id: freshId(), text }));
   const at = Math.min(tabs.length - 1, Math.max(0, Math.trunc(active) || 0));
-  return { tabs, active: tabs[at].id };
+  return { tabs, active: tabs[at].id, drawings };
 }
 
 export const activeIndex = (ws: Workspace): number =>
@@ -49,7 +52,7 @@ export function addTab(ws: Workspace, text = ""): Workspace {
   const tab = { id: freshId(), text };
   const tabs = ws.tabs.slice();
   tabs.splice(activeIndex(ws) + 1, 0, tab);
-  return { tabs, active: tab.id };
+  return { ...ws, tabs, active: tab.id };
 }
 
 export const duplicateTab = (ws: Workspace, id: number): Workspace => {
@@ -58,7 +61,7 @@ export const duplicateTab = (ws: Workspace, id: number): Workspace => {
   const tab = { id: freshId(), text: src.text };
   const tabs = ws.tabs.slice();
   tabs.splice(ws.tabs.indexOf(src) + 1, 0, tab);
-  return { tabs, active: tab.id };
+  return { ...ws, tabs, active: tab.id };
 };
 
 /* NOTE: the last tab cannot be removed; removing the active one activates its
@@ -67,12 +70,13 @@ export function removeTab(ws: Workspace, id: number): Workspace {
   const at = ws.tabs.findIndex((t) => t.id === id);
   if (at < 0 || ws.tabs.length <= 1) return ws;
   const tabs = ws.tabs.filter((t) => t.id !== id);
-  if (id !== ws.active) return { tabs, active: ws.active };
-  return { tabs, active: tabs[Math.min(at, tabs.length - 1)].id };
+  if (id !== ws.active) return { ...ws, tabs };
+  return { ...ws, tabs, active: tabs[Math.min(at, tabs.length - 1)].id };
 }
 
-/* NOTE: same tabs, same texts (which one is active is not a change of content) */
+/* NOTE: same tabs, same texts, same drawings (which tab is active is not a change of content) */
 export const sameContent = (a: Workspace, b: Workspace): boolean =>
   a === b ||
-  (a.tabs.length === b.tabs.length &&
+  (a.drawings === b.drawings &&
+    a.tabs.length === b.tabs.length &&
     a.tabs.every((t, i) => t.id === b.tabs[i].id && t.text === b.tabs[i].text));

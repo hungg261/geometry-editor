@@ -16,6 +16,7 @@ import {
 } from "./shareState";
 import { ALL_OFF, DEFAULT_ALGO_OPTIONS } from "../algorithms/algoRegistry";
 import { DEFAULT_SETTINGS } from "./settings";
+import { NO_DRAWINGS, drawingsForShare, sanitizeDrawings } from "./drawings";
 
 describe("base64url", () => {
   it("round-trips any bytes and never uses + / =", () => {
@@ -225,7 +226,7 @@ describe("buildShareData", () => {
   });
 
   it("adds exactly the ticked parts", () => {
-    const d = buildShareData(state, { view: true, algos: false, settings: true });
+    const d = buildShareData(state, { view: true, algos: false, settings: true, drawings: false });
     expect(d.viewport).toEqual(state.viewport);
     expect(d.settings).toEqual(DEFAULT_SETTINGS);
     expect(d.algos).toBeUndefined();
@@ -267,5 +268,37 @@ describe("tabs in a share link", () => {
     const d = buildShareData({ ...base, text: "b", tabs: ["a", "b"], active: 1 }, NO_PARTS);
     expect(d.tabs).toEqual(["a", "b"]);
     expect(d.active).toBe(1);
+  });
+});
+
+describe("drawings in a share link", () => {
+  const drawings = sanitizeDrawings({
+    strokes: [{ pts: [0, 0, 1, 2], color: "red", width: 4, alpha: 0.5 }],
+    notes: [{ x: 3, y: 4, text: "hi", color: "blue", size: 20, bold: true }],
+  })!;
+  const strip = (d: typeof drawings) => ({
+    strokes: d.strokes.map(({ id, ...r }) => (void id, r)),
+    notes: d.notes.map(({ id, ...r }) => (void id, r)),
+  });
+
+  it("round-trips, without ids in the link", async () => {
+    const code = await encodeShare({ text: "1 1", drawings });
+    const back = await decodeShare(code);
+    expect(strip(back!.drawings!)).toEqual(strip(drawings));
+    const json = JSON.stringify(drawingsForShare(drawings));
+    expect(json).not.toContain("\"id\"");
+  });
+  it("buildShareData adds them only when ticked and not empty", () => {
+    const base = { text: "x", viewport: { cx: 0, cy: 0, scale: 10 }, settings: DEFAULT_SETTINGS, algoOn: ALL_OFF, algoOptions: DEFAULT_ALGO_OPTIONS, drawings };
+    expect(buildShareData(base, NO_PARTS).drawings).toBeUndefined();
+    expect(buildShareData(base, { ...NO_PARTS, drawings: true }).drawings).toBe(drawings);
+    expect(buildShareData({ ...base, drawings: NO_DRAWINGS }, { ...NO_PARTS, drawings: true }).drawings).toBeUndefined();
+  });
+  it("a link from someone else is checked field by field", () => {
+    const d = sanitizeShare({ text: "", drawings: { strokes: [{ pts: [0, 0, NaN, 1], color: "red" }], notes: [{ x: 0, y: 0, text: "ok", color: "red", evil: 1 }] } })!;
+    expect(d.drawings!.strokes).toHaveLength(0);
+    expect(d.drawings!.notes).toHaveLength(1);
+    expect("evil" in d.drawings!.notes[0]).toBe(false);
+    expect(sanitizeShare({ text: "", drawings: "no" })!.drawings).toBeUndefined();
   });
 });

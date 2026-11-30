@@ -159,6 +159,7 @@ describe("CanvasToolbar tools", () => {
     render(
       <CanvasToolbar tool="paint" canUndo={false} canRedo={false} onUndo={vi.fn()} onRedo={vi.fn()} onFit={vi.fn()} onTool={onTool} />,
     );
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Move", "Paint", "Pen", "Eraser", "Text"]);
     expect(screen.getByRole("radio", { name: "Paint" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Move" }).getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByRole("radio", { name: "Move" }));
