@@ -281,13 +281,13 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
       // NOTE: Shift+click picks (a vertex, else a shape); it never drags or pans
       const v = hitVertex(sc, vp, sz.w, sz.h, s.x, s.y);
       if (v) {
-        live.current.onPick?.({ shape: v.shape, kind: sc.shapes[v.shape].kind, vertex: v.vertex });
+        live.current.onPick?.({ shape: v.shape, kind: sc.shapes[v.shape].kind, n: sc.shapes.length, vertex: v.vertex });
         return;
       }
       const body = hitShape(sc, vp, sz.w, sz.h, s.x, s.y);
       if (body !== null) {
         const kind = sc.shapes[body].kind;
-        live.current.onPick?.({ shape: body, kind, vertex: kind === "point" ? 0 : undefined });
+        live.current.onPick?.({ shape: body, kind, n: sc.shapes.length, vertex: kind === "point" ? 0 : undefined });
       }
       return;
     }

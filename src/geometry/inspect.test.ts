@@ -36,6 +36,14 @@ describe("inspect: points", () => {
     expect(r.overlay.lines).toHaveLength(1);
   });
 
+  it("a horizontal or vertical line is written once", () => {
+    const h = inspect([P(0, 0), P(4, 0)])!.lines.filter((l) => l === "y = 0");
+    expect(h).toHaveLength(1);
+    const v = inspect([L("line", [3, -3], [3, 3])])!.lines.filter((l) => l === "x = 3");
+    expect(v).toHaveLength(1);
+    expect(text([L("line", [0, 0], [1, 2])])).toContain("2x − y = 0");
+  });
+
   it("two equal points have no line", () => {
     expect(text([P(1, 1), P(1, 1)])).toBe("the two points are the same");
   });

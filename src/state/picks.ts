@@ -11,6 +11,7 @@ import { Item } from "../geometry/inspect";
 export interface Pick {
   shape: number; // index in Scene.shapes
   kind: Shape["kind"]; // to notice that another shape took the place
+  n: number; // how many shapes there were: adding or removing one drops the pick instead of moving it
   vertex?: number; // set: this vertex as a point; unset: the whole shape
 }
 
@@ -29,7 +30,7 @@ export function resolvePicks(scene: Scene, picks: Pick[]): { items: Item[]; pick
   const kept: Pick[] = [];
   for (const pk of picks) {
     const shape = scene.shapes[pk.shape];
-    if (!shape || shape.kind !== pk.kind) continue;
+    if (!shape || shape.kind !== pk.kind || pk.n !== scene.shapes.length) continue;
     let item: Item | null = null;
     if (pk.vertex !== undefined) {
       const v = shapeVertices(shape)[pk.vertex];

@@ -268,7 +268,7 @@ The y axis points **up**, as in a maths book (not down as on a screen).
 With the **Move** tool, **Shift**+click a vertex to pick it as a point, or a shape's body to pick the whole shape;
 click a picked item again to let go. A card in the corner of the canvas tells what the picks say (**Copy** copies
 it, **✕** or `Esc` clears the picks). The picks are numbered on the plane, are never part of the input text and
-are not in a saved image. Whole-number input is exact.
+are not in a saved image; adding or removing a shape clears them. Whole-number input is exact.
 
 | Picked | The card tells |
 | --- | --- |

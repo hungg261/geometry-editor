@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generalFormText, interpolate, lineForms } from "./curve";
+import { formLines, generalFormText, interpolate, lineForms } from "./curve";
 
 const P = (x: number, y: number) => ({ x, y });
 
@@ -53,5 +53,13 @@ describe("interpolate", () => {
     const p = interpolate([P(0, 0), P(0.5, 0.25), P(1, 1)])!;
     expect(p.degree).toBe(2);
     expect(p.coeffs[2]).toBeCloseTo(1);
+  });
+});
+
+describe("formLines", () => {
+  it("one line when both forms read the same, else both", () => {
+    expect(formLines(lineForms(P(0, 0), P(4, 0)))).toEqual(["y = 0"]);
+    expect(formLines(lineForms(P(3, -3), P(3, 3)))).toEqual(["x = 3"]);
+    expect(formLines(lineForms(P(0, 0), P(2, 4)))).toEqual(["y = 2x", "2x − y = 0"]);
   });
 });

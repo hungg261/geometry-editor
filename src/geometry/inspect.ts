@@ -2,7 +2,7 @@ import { Overlay, Point, emptyOverlay } from "../types";
 import { formatNumber } from "../input/serializeInput";
 import { allInts, cross3, dist, dist2, onSegment, orient } from "./vec";
 import { gcdNum, q, qAdd, qEq, qMul, qSign, qSub, qText, qToNumber, Q } from "./rational";
-import { generalFormText, interpolate, lineForms } from "./curve";
+import { formLines, generalFormText, interpolate, lineForms } from "./curve";
 import { circleCircle, circleLine } from "../algorithms/circleOps";
 import { intersectSegments } from "../algorithms/segmentIntersections";
 import { pointInPolygon } from "../algorithms/pointInPolygon";
@@ -168,7 +168,8 @@ function fitLines(pts: Point[], o: Overlay): string[] {
   if (pts.every((p) => orient(first, second, p) === 0)) {
     const f = lineForms(first, second);
     o.lines = [...(o.lines ?? []), { a: first, b: second, color: "muted" }];
-    return [`all on one line: ${f.slope}`, f.general];
+    const [first1, ...rest] = formLines(f);
+    return [`all on one line: ${first1}`, ...rest];
   }
   const third = pts.find((p) => orient(first, second, p) !== 0)!;
   const cc = circumcircle(first, second, third)!;
@@ -198,7 +199,7 @@ function twoPoints(a: Point, b: Point, o: Overlay): string[] {
   const f = lineForms(a, b);
   o.lines = [...(o.lines ?? []), { a, b, color: "muted" }];
   o.segments.push({ a, b, color: "accent" });
-  const lines = [f.slope, f.general, `Δ = (${fmt(dx)}, ${fmt(dy)}), d = ${fmt(Math.hypot(dx, dy))}`];
+  const lines = [...formLines(f), `Δ = (${fmt(dx)}, ${fmt(dy)}), d = ${fmt(Math.hypot(dx, dy))}`];
   if (ints) lines.push(`d² = ${dx * dx + dy * dy}`);
   lines.push(`direction ${deg(Math.atan2(dy, dx))}, midpoint ${pt(mid(a, b))}`);
   // NOTE: the perpendicular bisector: dx·x + dy·y = (dx·(ax+bx) + dy·(ay+by)) / 2
@@ -256,7 +257,7 @@ function oneStraight(s: Extract<Item, { kind: "straight" }>, o: Overlay): string
   o.lines = [...(o.lines ?? []), { a: s.a, b: s.b, color: "muted" }];
   const dx = s.b.x - s.a.x;
   const dy = s.b.y - s.a.y;
-  const lines = [f.slope, f.general];
+  const lines = formLines(f);
   if (s.k === "segment") {
     lines.push(`length = ${fmt(Math.hypot(dx, dy))}${allInts([s.a, s.b]) ? `, d² = ${dx * dx + dy * dy}` : ""}`);
   }

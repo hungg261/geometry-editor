@@ -103,6 +103,10 @@ export interface LineForms {
   general: string; // "2x − y = −1"
 }
 
+/* NOTE: the two forms as result lines, the second left out when it reads the
+ * same as the first (y = 3, x = 4) */
+export const formLines = (f: LineForms): string[] => (f.slope === f.general ? [f.slope] : [f.slope, f.general]);
+
 /* NOTE: "ax + by = c" with a > 0 (or a = 0 and b > 0); whole numbers are
  * divided by their gcd */
 export function generalFormText(A: number, B: number, C: number): string {
