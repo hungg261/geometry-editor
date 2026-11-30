@@ -1,6 +1,6 @@
 /* NOTE: <<- Summary ->>
  * Class strings shared by the panels and dialogs, so that every card, pill,
- * chip and button looks like graph_editor's (same Tailwind theme tokens).
+ * chip and button looks like graph-editor's (same Tailwind theme tokens).
  */
 
 // a rounded panel with a thin border; sections inside are split with HR
