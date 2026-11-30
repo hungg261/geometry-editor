@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 
 /* NOTE: <<- Summary ->>
  * Small controls shared by the panels, same look as graph_editor: a title with
@@ -187,5 +187,28 @@ export function Chips<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/* NOTE: a small "Copy" link that puts `text` on the clipboard */
+export function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="self-start text-xs underline text-border-hover hover:text-text"
+      title="Copy this result as text"
+      onClick={() => {
+        navigator.clipboard?.writeText(text).then(
+          () => {
+            setDone(true);
+            setTimeout(() => setDone(false), 1200);
+          },
+          () => undefined,
+        );
+      }}
+    >
+      {done ? "Copied" : "Copy"}
+    </button>
   );
 }

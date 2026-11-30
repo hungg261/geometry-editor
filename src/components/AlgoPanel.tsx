@@ -27,7 +27,7 @@ import {
   setAllGroups,
 } from "./algoUi";
 import { HR, INPUT } from "./styles";
-import { Toggle } from "./ui";
+import { CopyButton, Toggle } from "./ui";
 
 interface Props {
   scene: Scene;
@@ -237,7 +237,7 @@ function AlgoPanel({
                             <li key={k}>{l}</li>
                           ))}
                         </ul>
-                        <CopyResult text={resultText(result)} />
+                        <CopyButton text={resultText(result)} />
                       </>
                     )}
                   </div>
@@ -251,28 +251,6 @@ function AlgoPanel({
         <p className="text-xs font-light text-border-hover">No algorithm matches.</p>
       )}
     </>
-  );
-}
-
-function CopyResult({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="self-start text-xs underline text-border-hover hover:text-text"
-      title="Copy this result as text"
-      onClick={() => {
-        navigator.clipboard?.writeText(text).then(
-          () => {
-            setDone(true);
-            setTimeout(() => setDone(false), 1200);
-          },
-          () => undefined,
-        );
-      }}
-    >
-      {done ? "Copied" : "Copy"}
-    </button>
   );
 }
 

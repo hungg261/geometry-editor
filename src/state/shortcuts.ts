@@ -12,6 +12,7 @@ export type ShortcutAction =
   | { type: "help" }
   | { type: "search" }
   | { type: "fit" }
+  | { type: "escape" }
   | { type: "zoom"; factor: number }
   | { type: "prevTab" }
   | { type: "nextTab" };
@@ -62,7 +63,7 @@ export function resolveShortcut(e: KeyInfo, ctx: KeyContext): ShortcutAction | n
   if (key === "-") return { type: "zoom", factor: 1 / ZOOM_STEP };
   if (key === "[") return { type: "prevTab" };
   if (key === "]") return { type: "nextTab" };
-  if (key === "Escape") return { type: "tool", tool: "move" };
+  if (key === "Escape") return { type: "escape" };
   return null;
 }
 
@@ -70,7 +71,8 @@ export function resolveShortcut(e: KeyInfo, ctx: KeyContext): ShortcutAction | n
 export const SHORTCUTS: { keys: string; what: string }[] = [
   { keys: "V  B  P  E  T", what: "Tool: Move, Paint, Pen, Eraser, Text" },
   { keys: "Alt+1 … Alt+5", what: "The same five tools, also while typing" },
-  { keys: "Esc", what: "Back to the Move tool" },
+  { keys: "Esc", what: "Clear the picked items, else back to the Move tool" },
+  { keys: "Shift+click", what: "Pick a point or shape (Move tool) and see facts about it" },
   { keys: "F", what: "Fit the view to everything shown" },
   { keys: "+   -", what: "Zoom in / out" },
   { keys: "[   ]", what: "Previous / next tab" },

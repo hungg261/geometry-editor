@@ -18,7 +18,7 @@ describe("resolveShortcut", () => {
     expect(resolveShortcut(k("P"), free)).toEqual({ type: "tool", tool: "pen" });
     expect(resolveShortcut(k("e"), free)).toEqual({ type: "tool", tool: "eraser" });
     expect(resolveShortcut(k("t"), free)).toEqual({ type: "tool", tool: "text" });
-    expect(resolveShortcut(k("Escape"), free)).toEqual({ type: "tool", tool: "move" });
+    expect(resolveShortcut(k("Escape"), free)).toEqual({ type: "escape" });
   });
   it("F fits and the brackets walk the tabs", () => {
     expect(resolveShortcut(k("f"), free)).toEqual({ type: "fit" });

@@ -62,7 +62,10 @@ import {
   removeTab,
   texts,
 } from "./state/workspace";
-import { Point, Scene, SrcRef } from "./types";
+import { Point, Scene, SrcRef, mergeOverlays } from "./types";
+import { Pick, resolvePicks, togglePick } from "./state/picks";
+import { inspect } from "./geometry/inspect";
+import PickCard from "./components/PickCard";
 import { Suggestion, detectPaste } from "./input/smartPaste";
 import { tabStats } from "./input/stats";
 import { neighbourTab, resolveShortcut } from "./state/shortcuts";
@@ -149,10 +152,19 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [otherKey, text],
   );
+  // NOTE: Shift+click picks: view state only, dropped on a tab switch or when the shape is gone
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const picksRef = useRef(picks);
+  picksRef.current = picks;
+  useEffect(() => setPicks([]), [ws.active]);
+  const picked = useMemo(() => resolvePicks(scene, picks), [scene, picks]);
+  const inspection = useMemo(() => inspect(picked.items), [picked]);
   const run = useMemo(
     () => runAlgos(scene, algoOn, algoOptions),
     [scene, algoOn, algoOptions],
   );
+  // NOTE: the picks are drawn on the screen only, not in a saved image
+  const shownOverlay = useMemo(() => mergeOverlays(run.overlay, inspection?.overlay), [run.overlay, inspection]);
 
   useEffect(() => {
     document.documentElement.className = settings.theme;
@@ -222,6 +234,10 @@ function App() {
           break;
         case "fit":
           canvas.current?.fit();
+          break;
+        case "escape":
+          if (picksRef.current.length > 0) setPicks([]);
+          else setTool("move");
           break;
         case "zoom":
           canvas.current?.zoom(act.factor);
@@ -400,12 +416,14 @@ function App() {
             viewport={viewport}
             onViewport={setViewport}
             settings={settings}
-            overlay={run.overlay}
+            overlay={shownOverlay}
+            onPick={(p) => setPicks((prev) => togglePick(prev, p))}
             skipInitialFit={initial?.viewport !== undefined}
             onDragStart={() => d.dragStart()}
             onMoveVertex={onMoveVertex}
             onDragEnd={() => d.dragEnd()}
           />
+          {inspection && <PickCard title={inspection.title} lines={inspection.lines} onClear={() => setPicks([])} />}
         </div>
         <div className="flex justify-end space-x-3">
           <button className={`${BTN_OUTLINE} mt-3`} onClick={() => setModal("import")}>

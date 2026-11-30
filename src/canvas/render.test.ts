@@ -257,4 +257,14 @@ describe("pen strokes and text notes", () => {
     // x of a point at 9.9 is 796: the text must start to the left of it
     expect(aligns[0].args[1] as number).toBeLessThan(796);
   });
+
+  it("faint lines and curves of the overlay are drawn, without a ring or dash", () => {
+    const o = emptyOverlay();
+    o.lines = [{ a: { x: 0, y: 0 }, b: { x: 1, y: 1 }, color: "muted" }];
+    o.graphs = [{ coeffs: [0, 0, 1], color: "muted" }];
+    const withHelpers = draw("1 1", o);
+    const without = draw("1 1", emptyOverlay());
+    expect(withHelpers.count("stroke")).toBeGreaterThan(without.count("stroke"));
+    expect(withHelpers.count("arc")).toBe(without.count("arc"));
+  });
 });

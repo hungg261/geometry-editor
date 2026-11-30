@@ -100,6 +100,34 @@ export interface RenderOptions {
 
 const overlayColor = (c: OverlayColor, p: Palette): string => p[c];
 const DASH = [6, 5];
+const FAINT = 0.4;
+
+/* NOTE: y = poly(x) sampled every few pixels across the picture; the curve is
+ * cut where it runs far above or below it */
+function drawGraph(
+  r: Renderer,
+  coeffs: number[],
+  color: string,
+  px: (p: Point) => Point,
+  toW: (s: Point) => Point,
+  w: number,
+  h: number,
+): void {
+  let run: Point[] = [];
+  const flush = () => {
+    if (run.length > 1) r.polyline(run, false, { stroke: color, width: 1, strokeAlpha: FAINT });
+    run = [];
+  };
+  for (let sx = 0; sx <= w + 3; sx += 3) {
+    const x = toW({ x: sx, y: 0 }).x;
+    let y = 0;
+    for (let k = coeffs.length - 1; k >= 0; k--) y = y * x + coeffs[k];
+    const s = px({ x, y });
+    if (!Number.isFinite(s.y) || Math.abs(s.y) > 4 * h) flush();
+    else run.push(s);
+  }
+  flush();
+}
 
 /* NOTE: the live canvas and the PNG: paint on a 2D context */
 export function drawScene(
@@ -146,7 +174,7 @@ export function renderScene(
   }
 
   for (const shape of scene.shapes) drawShape(r, shape, px, vp.scale, w, h, pal, settings);
-  if (opts.overlay) drawOverlay(r, opts.overlay, px, vp.scale, w, pal, settings);
+  if (opts.overlay) drawOverlay(r, opts.overlay, px, vp.scale, w, h, (s) => toWorld(vp, w, h, s), pal, settings);
   drawVertices(r, scene, px, w, pal, settings);
   if (opts.drawings) drawDrawings(r, opts.drawings, px, settings.theme);
 
@@ -353,10 +381,25 @@ function drawOverlay(
   px: (p: Point) => Point,
   scale: number,
   w: number,
+  h: number,
+  toW: (s: Point) => Point,
   pal: Palette,
   settings: Settings,
 ): void {
   const width = settings.lineWidth + 1;
+
+  // NOTE: the faint helpers go underneath everything else of the overlay
+  for (const l of overlay.lines ?? []) {
+    const a = px(l.a);
+    const b = px(l.b);
+    if (a.x === b.x && a.y === b.y) continue;
+    r.polyline([farPoint(a, b, w, h), farPoint(b, a, w, h)], false, {
+      stroke: overlayColor(l.color, pal),
+      width: 1,
+      strokeAlpha: FAINT,
+    });
+  }
+  for (const g of overlay.graphs ?? []) drawGraph(r, g.coeffs, overlayColor(g.color, pal), px, toW, w, h);
 
   for (const poly of overlay.polygons) {
     const color = overlayColor(poly.color, pal);
