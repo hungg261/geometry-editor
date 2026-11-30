@@ -96,7 +96,7 @@ A quiet row under the search box only offers what applies right now:
 | **On only · N** | Shows only the algorithms that are on (it combines with the search box, and every group is opened while it is active). It also lists a struck-through algorithm that is still on, so you can switch it off. It lets go by itself when nothing is on any more |
 | **Turn all off** | Switches every algorithm off |
 | **Restore N** | Appears after *Turn all off* and turns exactly those algorithms back on. It never switches anything off. Turning any algorithm on by hand makes it forget |
-| **Expand all** / **Collapse all** | Opens or folds every group at once; one link that says whichever applies |
+| **Expand all** / **Collapse all** | Opens or folds every group at once; the ▾ / ▸ button beside the search box, labelled whichever applies |
 
 While you search, or while **On only** is active, a group that has a match is
 shown open (without changing its remembered state).

@@ -95,15 +95,25 @@ function AlgoPanel({
 
   return (
     <>
-      <input
-        ref={search}
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search algorithms… (Ctrl+K)"
-        aria-label="Search algorithms"
-        className={`${INPUT} w-full`}
-      />
+      <div className="flex items-center gap-2">
+        <input
+          ref={search}
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search algorithms… (Ctrl+K)"
+          aria-label="Search algorithms"
+          className={`${INPUT} min-w-0 flex-1`}
+        />
+        <button
+          aria-label={allLabel}
+          title={allLabel}
+          className={`shrink-0 w-7 h-7 rounded-md border-2 border-border hover:border-border-hover text-sm ${LINK}`}
+          onClick={() => updateGroups(setAllGroups(allLabel === "Expand all"))}
+        >
+          {allLabel === "Expand all" ? "▸" : "▾"}
+        </button>
+      </div>
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-light text-border-hover">
         {onCount > 0 && (
@@ -139,12 +149,6 @@ function AlgoPanel({
           </button>
         )}
       </div>
-      <button
-        className={`self-end text-xs font-light text-border-hover ${LINK}`}
-        onClick={() => updateGroups(setAllGroups(allLabel === "Expand all"))}
-      >
-        {allLabel}
-      </button>
 
       {GROUPS.map((g) => {
         const entries = visible.filter((a) => a.group === g.id);
