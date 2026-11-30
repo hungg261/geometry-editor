@@ -58,12 +58,19 @@ import {
   addTab,
   duplicateTab,
   makeWorkspace,
+  putTexts,
   removeTab,
   texts,
 } from "./state/workspace";
 import { Point, Scene, SrcRef } from "./types";
+import { Suggestion, detectPaste } from "./input/smartPaste";
+import { tabStats } from "./input/stats";
+import { neighbourTab, resolveShortcut } from "./state/shortcuts";
+import ShortcutsScreen from "./components/ShortcutsScreen";
+import SmartPasteHint from "./components/SmartPasteHint";
+import StatsPanel from "./components/StatsPanel";
 
-type Modal = "share" | "import" | "export" | "image" | "init" | "random" | "build" | null;
+type Modal = "shortcuts" | "share" | "import" | "export" | "image" | "init" | "random" | "build" | null;
 
 const COLUMN =
   "flex w-full flex-col space-y-3 lg:order-none lg:w-1/4 lg:overflow-y-auto lg:pr-1 xl:w-1/5 thin-scrollbar [&>*]:shrink-0";
@@ -188,25 +195,57 @@ function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      // NOTE: inside a dialog the text box keeps its own undo
-      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
-      const k = e.key.toLowerCase();
-      if (k === "k") {
-        // NOTE: Ctrl+K opens the Algos tab and puts the cursor in its search box
-        e.preventDefault();
-        setSettingsTab("algos");
-        setFocusSearch(true);
-      } else if (k === "z" && !e.shiftKey) {
-        e.preventDefault();
-        d.undo();
-      } else if (k === "y" || (k === "z" && e.shiftKey)) {
-        e.preventDefault();
-        d.redo();
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+      // NOTE: a dialog is open: its own text boxes keep their own undo and keys
+      const dialog = document.querySelector('[role="dialog"]') !== null;
+      const act = resolveShortcut(e, { typing, dialog });
+      if (act === null) return;
+      e.preventDefault();
+      switch (act.type) {
+        case "search":
+          // NOTE: Ctrl+K opens the Algos tab and puts the cursor in its search box
+          setSettingsTab("algos");
+          setFocusSearch(true);
+          break;
+        case "undo":
+          d.undo();
+          break;
+        case "redo":
+          d.redo();
+          break;
+        case "help":
+          setModal("shortcuts");
+          break;
+        case "tool":
+          setTool(act.tool);
+          break;
+        case "fit":
+          canvas.current?.fit();
+          break;
+        case "prevTab":
+        case "nextTab": {
+          const ids = d.workspace.tabs.map((t) => t.id);
+          d.select(neighbourTab(ids, d.workspace.active, act.type === "nextTab" ? 1 : -1));
+          break;
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [d]);
+
+  // NOTE: smart paste: what a paste into an empty (or fully selected) box looks like
+  const [paste, setPaste] = useState<Suggestion | null>(null);
+  const dismissPaste = useCallback(() => setPaste(null), []);
+  const pasteRef = useRef(paste);
+  pasteRef.current = paste;
+  const applyPaste = useCallback(() => {
+    const s = pasteRef.current;
+    setPaste(null);
+    if (!s) return;
+    d.replace(putTexts(d.workspace, s.texts));
+    setTimeout(() => canvas.current?.fit(), 0);
   }, [d]);
 
   const onMoveVertex = useCallback(
@@ -291,10 +330,17 @@ function App() {
           onClear={() => d.set("")}
           onBuild={() => setModal("build")}
           onRandom={quickRandom}
+          onPasted={(pasted, all) => setPaste(all ? detectPaste(pasted) : null)}
+          hint={paste && <SmartPasteHint suggestion={paste} onApply={applyPaste} onDismiss={dismissPaste} />}
           onRandomSettings={() => {
             setRandomNotice("");
             setModal("random");
           }}
+        />
+        <StatsPanel
+          rows={ws.tabs.map((t) => ({ id: t.id, stats: tabStats(t.text, sceneOf(t.text)) }))}
+          active={ws.active}
+          onSelect={(id) => d.select(id)}
         />
       </aside>
 
@@ -404,9 +450,10 @@ function App() {
       </aside>
 
       <div className="order-last">
-        <CornerBar onShare={() => setModal("share")} />
+        <CornerBar onShare={() => setModal("share")} onShortcuts={() => setModal("shortcuts")} />
       </div>
 
+      {modal === "shortcuts" && <ShortcutsScreen onClose={close} />}
       {modal === "init" && <InitScreen settings={settings} onPick={startFrom} onClose={close} />}
       {modal === "build" && (
         <BuildScreen

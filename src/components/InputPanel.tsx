@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { ParseError } from "../types";
 import { BTN_CLEAR, BTN_GREEN, CARD, TEXTAREA } from "./styles";
 
@@ -10,6 +11,8 @@ interface Props {
   onBuild: () => void; // the Build… dialog
   onRandom: () => void; // make a case at once with the saved settings
   onRandomSettings: () => void; // the gear
+  onPasted?: (pasted: string, replacesAll: boolean) => void; // text was pasted into the box
+  hint?: ReactNode; // shown under the box (the smart-paste line)
 }
 
 const PLACEHOLDER = `One shape per line:
@@ -30,6 +33,8 @@ function InputPanel({
   onBuild,
   onRandom,
   onRandomSettings,
+  onPasted,
+  hint,
 }: Props) {
   const bad = errors.length > 0;
   return (
@@ -45,9 +50,16 @@ function InputPanel({
         placeholder={PLACEHOLDER}
         value={text}
         onChange={(e) => onEdit(e.target.value)}
+        onPaste={(e) => {
+          const ta = e.currentTarget;
+          const all = ta.value === "" || (ta.selectionStart === 0 && ta.selectionEnd === ta.value.length);
+          onPasted?.(e.clipboardData.getData("text"), all);
+        }}
         aria-label="Input text"
         aria-invalid={bad}
       />
+
+      {hint}
 
       {bad ? (
         <ul

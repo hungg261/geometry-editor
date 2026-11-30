@@ -80,3 +80,15 @@ export const sameContent = (a: Workspace, b: Workspace): boolean =>
   (a.drawings === b.drawings &&
     a.tabs.length === b.tabs.length &&
     a.tabs.every((t, i) => t.id === b.tabs[i].id && t.text === b.tabs[i].text));
+
+/* NOTE: the first text goes into the active tab, the others become new tabs
+ * right after it (as many as fit); the active tab stays the same */
+export function putTexts(ws: Workspace, list: string[]): Workspace {
+  if (list.length === 0) return ws;
+  const at = activeIndex(ws);
+  const room = Math.max(0, MAX_TABS - ws.tabs.length);
+  const extra = list.slice(1, 1 + room).map((text) => ({ id: freshId(), text }));
+  const tabs = ws.tabs.map((t) => (t.id === ws.active ? { ...t, text: list[0] } : t));
+  tabs.splice(at + 1, 0, ...extra);
+  return { ...ws, tabs };
+}

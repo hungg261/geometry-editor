@@ -17,12 +17,15 @@ borrows its look, its undo history and its share-link idea.
 | --- | --- |
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
-| **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
+| **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share**, **Shortcuts** and **Credits** in the bottom-left corner |
 | **Algorithms** | 24 algorithms in seven groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Build…** | Makes a new case out of the current tab (hull, triangles, Minkowski sum, overlap, centroid, enclosing circle, rectangle, translate, rotate, scale, reflect) |
 | **Drawings** | **Pen**, **Eraser** and **Text** notes on the plane, in the image and in a share link |
 | **Colours** | `@red` … at the end of a line, and a **Paint** tool to click shapes into a colour |
 | **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
+| **Shortcuts** | Keys for the tools, **Fit**, the tabs, Undo / Redo and the Algos search; the list is under **Shortcuts** (`Ctrl+/`) |
+| **Stats** | One line of facts per tab: counts, extents, integers or decimals, repeated points, errors |
+| **Smart paste** | A pasted contest case in another format is offered as a rewrite (`Enter` to accept) |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes, drawings and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
 | **Look** | Light / dark theme, point radius, line width, font size |
@@ -138,6 +141,50 @@ same plane** (the coordinates mean something, so nothing is moved aside):
 Adding, duplicating and deleting a tab are **Undo** steps; switching tab is not, and
 **Undo** takes you back to the tab that was changed. **Share** carries every tab, and
 **Export** can write all tabs with the number of tests `t` first (see below).
+
+## Stats
+
+The **Stats** card under the input box has one line per tab; click a line to open that tab, click the title to
+fold the card (the choice is remembered):
+
+`#2 · 10 pts · 3 seg · 1 poly · 1 circ · x∈[-5, 8] y∈[0, 9] · int · 2 dup · 1 err`
+
+Counts of points (`pts`), segments (`seg`), lines, rays, polygons (`poly`) and circles (`circ`); the box the shapes
+span (circles by their radius); `int` when every number is an integer, `dec` when not; `dup` is the number of points
+that repeat an earlier one; `err` the number of lines with an error. When a coordinate is larger than 4.7e7 the tab
+says so: products of such numbers may lose exactness.
+
+## Smart paste
+
+When you paste into an **empty** input box (or with everything selected) and the text looks like another format,
+a line appears under the box: *Looks like …. Press Enter to convert, any other key to keep it.* **Enter** converts
+(one **Undo** step, no new line is typed); any other key, a click elsewhere, or 15 seconds keeps the text as pasted.
+It only offers something when every count in the text fits:
+
+| Pasted | Offered |
+| --- | --- |
+| `t`, then `t` test cases of `n` and `n` lines `x y` (2 to 50) | The first goes into this tab, each other one into a new tab |
+| `n` points that form a simple polygon (not all on one line) | `G n` on the first line |
+| A polygon as above, then `q` and `q` query points | `G n` for the polygon, the queries stay points |
+| `n`, then `n` lines `x y r` with `r > 0` | One `C x y r` line each |
+| `n m`, then `n` lines `x y` and `m` lines `x1 y1 x2 y2` | `n`, the points, the segments |
+| Numbers in brackets or with commas: `(1, 2)`, `[1,2]` | Brackets, commas and semicolons become spaces (also done before the other rules) |
+
+## Shortcuts
+
+Letters work when the cursor is not in a text box and no dialog is open. **Shortcuts** in the bottom-left corner
+(or `Ctrl+/`) lists them:
+
+| Keys | What it does |
+| --- | --- |
+| `V` `B` `P` `E` `T` | **Move**, **Paint**, **Pen**, **Eraser**, **Text** |
+| `Alt+1` … `Alt+5` | The same five tools, also while typing |
+| `Esc` | Back to **Move** |
+| `F` | **Fit** |
+| `[` and `]` | Previous / next tab (wraps around) |
+| `Ctrl+Z`, `Ctrl+Y` or `Ctrl+Shift+Z` | **Undo**, **Redo** (`⌘` on a Mac) |
+| `Ctrl+K` | Search the algorithms |
+| `Ctrl+/` | The list of shortcuts |
 
 ## Canvas
 

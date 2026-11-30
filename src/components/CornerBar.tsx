@@ -7,13 +7,14 @@ export const ORIGINAL_URL = "https://github.com/anAcc22/another_graph_editor";
 
 interface Props {
   onShare: () => void;
+  onShortcuts?: () => void;
 }
 
 const BOX =
   "flex items-center justify-center h-7 border-2 rounded-md bg-block hover:border-border-hover";
 
 /* NOTE: the small bar in the bottom-left corner: GitHub, Share, Credits */
-function CornerBar({ onShare }: Props) {
+function CornerBar({ onShare, onShortcuts }: Props) {
   return (
     <div className="relative lg:fixed lg:bottom-2 lg:left-2 flex justify-center lg:justify-start space-x-2 z-20 font-jetbrains text-sm transition-opacity my-3 lg:my-0 opacity-70 hover:opacity-100">
       <a
@@ -31,6 +32,11 @@ function CornerBar({ onShare }: Props) {
       <button className={`${BOX} px-2 border-border`} onClick={onShare}>
         Share
       </button>
+      {onShortcuts && (
+        <button className={`${BOX} px-2 border-border`} title="Keyboard shortcuts (Ctrl+/)" onClick={onShortcuts}>
+          Shortcuts
+        </button>
+      )}
       <Popover
         label="Credits"
         up

@@ -127,3 +127,21 @@ describe("drawings in the workspace", () => {
     expect(sameContent({ ...ws, drawings: d }, { ...ws, drawings: d })).toBe(true);
   });
 });
+
+import { putTexts as putTextsFn } from "./workspace";
+describe("putTexts", () => {
+  it("first text into the active tab, the rest as new tabs after it", () => {
+    const ws = makeWorkspace(["a", "b", "c"], 1);
+    const out = putTextsFn(ws, ["x", "y", "z"]);
+    expect(out.tabs.map((t) => t.text)).toEqual(["a", "x", "y", "z", "c"]);
+    expect(out.active).toBe(ws.active);
+    expect(new Set(out.tabs.map((t) => t.id)).size).toBe(5);
+  });
+  it("one text only replaces; an empty list changes nothing; the tab limit holds", () => {
+    const ws = makeWorkspace(["a"]);
+    expect(putTextsFn(ws, ["q"]).tabs.map((t) => t.text)).toEqual(["q"]);
+    expect(putTextsFn(ws, [])).toBe(ws);
+    const full = makeWorkspace(Array.from({ length: 50 }, () => "z"));
+    expect(putTextsFn(full, ["1", "2"]).tabs).toHaveLength(50);
+  });
+});
