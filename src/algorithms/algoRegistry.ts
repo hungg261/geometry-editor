@@ -10,7 +10,7 @@ import { minkowskiSum } from "./minkowski";
 import { pointInPolygon } from "./pointInPolygon";
 import { closestPair } from "./closestPair";
 import { MAX_SEGMENTS, segmentCrossings } from "./segmentIntersections";
-import { pointsOf, polygonsOf, segmentsOf } from "./sceneQuery";
+import { pointsActAsPolygon, pointsOf, polygonsOf, polygonsOrPoints, segmentsOf } from "./sceneQuery";
 
 /* NOTE: <<- Summary ->>
  * Every algorithm of the "Algos" tab described as data, so the panel can group,
@@ -63,12 +63,16 @@ export interface AlgoEntry {
   // NOTE: undefined = usable; otherwise the reason it cannot show anything
   gate: (scene: Scene) => string | undefined;
   option?: { key: keyof AlgoOptions; label: string };
+  // NOTE: reads the points as a polygon when there is no polygon (see sceneQuery)
+  pointsAsPolygon?: boolean;
   run: (scene: Scene, options: AlgoOptions) => AlgoResult;
 }
 
 const fmt = (v: number) => formatNumber(v, 6);
 const pt = (p: Point) => `(${formatNumber(p.x, 4)}, ${formatNumber(p.y, 4)})`;
 const MAX_LISTED = 30;
+const NEEDS_POLY = "Needs a polygon (G ...) or at least 3 points";
+const POINTS_NOTE = "no polygon in the input: the points, in order, are read as one polygon";
 
 export const ALGOS: AlgoEntry[] = [
   {
@@ -96,11 +100,12 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "area",
     group: "hulls",
+    pointsAsPolygon: true,
     name: "Polygon area",
     keywords: ["area", "polygon", "shoelace", "orientation", "cw", "ccw", "simple"],
-    gate: (s) => (polygonsOf(s).length < 1 ? "Needs a polygon (G ...)" : undefined),
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
     run: (scene) => {
-      const polys = polygonsOf(scene);
+      const polys = polygonsOrPoints(scene);
       const overlay = emptyOverlay();
       const lines: string[] = [];
       let title = "";
@@ -204,12 +209,13 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "convexity",
     group: "polygon",
+    pointsAsPolygon: true,
     name: "Is it convex?",
     keywords: ["convex", "concave", "reflex", "turn", "polygon", "check"],
-    gate: (s) => (polygonsOf(s).length < 1 ? "Needs a polygon (G ...)" : undefined),
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
     option: { key: "convexAllowCollinear", label: "Allow collinear vertices" },
     run: (scene, opts) => {
-      const polys = polygonsOf(scene);
+      const polys = polygonsOrPoints(scene);
       const overlay = emptyOverlay();
       const lines: string[] = [];
       let yes = 0;
@@ -229,11 +235,12 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "simplicity",
     group: "polygon",
+    pointsAsPolygon: true,
     name: "Is it simple?",
     keywords: ["simple", "self", "intersect", "crossing", "polygon", "check"],
-    gate: (s) => (polygonsOf(s).length < 1 ? "Needs a polygon (G ...)" : undefined),
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
     run: (scene) => {
-      const polys = polygonsOf(scene);
+      const polys = polygonsOrPoints(scene);
       const overlay = emptyOverlay();
       const lines: string[] = [];
       let yes = 0;
@@ -266,11 +273,12 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "centroid",
     group: "polygon",
+    pointsAsPolygon: true,
     name: "Centroid",
     keywords: ["centroid", "centre", "center", "mass", "polygon"],
-    gate: (s) => (polygonsOf(s).length < 1 ? "Needs a polygon (G ...)" : undefined),
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
     run: (scene) => {
-      const polys = polygonsOf(scene);
+      const polys = polygonsOrPoints(scene);
       const overlay = emptyOverlay();
       const lines: string[] = [];
       let title = "";
@@ -297,11 +305,12 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "triangulation",
     group: "polygon",
+    pointsAsPolygon: true,
     name: "Triangulation",
     keywords: ["triangulate", "triangles", "ear", "clipping", "diagonal", "polygon"],
     gate: (s) => {
-      const polys = polygonsOf(s);
-      if (polys.length < 1) return "Needs a polygon (G ...)";
+      const polys = polygonsOrPoints(s);
+      if (polys.length < 1) return NEEDS_POLY;
       const first = polys[0];
       if (first.length > MAX_TRIANGULATE) {
         return `The first polygon has more than ${MAX_TRIANGULATE} vertices`;
@@ -310,7 +319,7 @@ export const ALGOS: AlgoEntry[] = [
       return undefined;
     },
     run: (scene) => {
-      const poly = polygonsOf(scene)[0];
+      const poly = polygonsOrPoints(scene)[0];
       const overlay = emptyOverlay();
       const t = triangulate(poly);
       if (!t) return { overlay, title: "failed", lines: ["no ear found"] };
@@ -329,17 +338,18 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "pick",
     group: "polygon",
+    pointsAsPolygon: true,
     name: "Lattice points (Pick)",
     keywords: ["pick", "lattice", "integer", "boundary", "interior", "grid", "points"],
     gate: (s) => {
-      const polys = polygonsOf(s);
-      if (polys.length < 1) return "Needs a polygon (G ...)";
+      const polys = polygonsOrPoints(s);
+      if (polys.length < 1) return NEEDS_POLY;
       if (!isLatticePolygon(polys[0])) return "The first polygon needs whole-number vertices";
       if (isSimplePolygon(polys[0]) === false) return "The first polygon must be simple";
       return undefined;
     },
     run: (scene) => {
-      const poly = polygonsOf(scene)[0];
+      const poly = polygonsOrPoints(scene)[0];
       const info = pick(poly);
       const overlay = emptyOverlay();
       overlay.polygons.push({ pts: poly, color: "accent" });
@@ -421,6 +431,7 @@ export function runAlgos(
       continue;
     }
     const r = algo.run(scene, options);
+    if (algo.pointsAsPolygon && pointsActAsPolygon(scene)) r.lines.unshift(POINTS_NOTE);
     results[algo.id] = r;
     overlay.polygons.push(...r.overlay.polygons);
     overlay.segments.push(...r.overlay.segments);

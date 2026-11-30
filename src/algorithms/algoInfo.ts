@@ -9,7 +9,7 @@ export const algoInfo: Record<AlgoId, string> = {
     "are ignored. If every point is on one line the hull is that segment. " +
     "Tick \"Keep collinear points\" to keep the points that lie on a hull edge.",
   area:
-    "Area of every polygon (G ...). For whole-number coordinates the title " +
+    "Area of every polygon (G ...), or of the points read in order when there is no polygon. For whole-number coordinates the title " +
     "shows twice the area, 2S, which is an exact integer; otherwise S. The " +
     "orientation says whether the vertices go counter-clockwise (CCW) or " +
     "clockwise (CW). A polygon whose edges cross is marked, and its value is " +
@@ -28,7 +28,7 @@ export const algoInfo: Record<AlgoId, string> = {
     "drawn in red. The title shows k, the number of pairs that meet. Lines " +
     "and rays are not included. Limited to 2000 segments (all pairs are tried).",
   convexity:
-    "Tells for every polygon (G ...) whether it is convex: all turns go the same " +
+    "Tells for every polygon (G ..., or the points in order when there is none) whether it is convex: all turns go the same " +
     "way and the outline does not cross itself (a pentagram is not convex). " +
     "Convex polygons are drawn green, the others red. Tick \"Allow collinear " +
     "vertices\" to accept a vertex that lies on the line of its neighbours. " +

@@ -23,3 +23,16 @@ export const segmentsOf = (scene: Scene): SegmentRef[] =>
       ? [{ a: { x: s.a.x, y: s.a.y }, b: { x: s.b.x, y: s.b.y }, line: s.line }]
       : [],
   );
+
+/* NOTE: the polygons of the scene, or, when there is none and at least 3
+ * points, those points in the order written, as one polygon. The polygon
+ * algorithms use this, so a plain list of points can be checked too. */
+export const polygonsOrPoints = (scene: Scene): Point[][] => {
+  const polys = polygonsOf(scene);
+  if (polys.length > 0) return polys;
+  const pts = pointsOf(scene);
+  return pts.length >= 3 ? [pts] : [];
+};
+
+export const pointsActAsPolygon = (scene: Scene): boolean =>
+  polygonsOf(scene).length === 0 && pointsOf(scene).length >= 3;

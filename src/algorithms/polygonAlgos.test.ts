@@ -8,7 +8,7 @@ import { minkowskiSum } from "./minkowski";
 import { convexHull, signedArea2 } from "./convexHull";
 import { isSimplePolygon } from "./polygonArea";
 import { pointInPolygon } from "./pointInPolygon";
-import { ALL_OFF, DEFAULT_ALGO_OPTIONS, runAlgos } from "./algoRegistry";
+import { ALGOS, ALL_OFF, DEFAULT_ALGO_OPTIONS, runAlgos } from "./algoRegistry";
 import { parseInput } from "../input/parseInput";
 
 const P = (...xs: number[]): Point[] => {
@@ -229,5 +229,39 @@ describe("registry entries", () => {
       /convex/,
     );
     expect(run("G 0 0 1 0 0 1\nG 0 0 1 0 0 1", "minkowski").results.minkowski?.title).toBe("3 vertices");
+  });
+});
+
+describe("points read as a polygon", () => {
+  const all = (text: string, id: keyof typeof ALL_OFF) =>
+    runAlgos(parseInput(text), { ...ALL_OFF, [id]: true }, DEFAULT_ALGO_OPTIONS);
+  const gate = (id: string, text: string) =>
+    ALGOS.find((a) => a.id === id)!.gate(parseInput(text));
+  const ring = "0 0\n4 0\n4 4\n0 4";
+
+  it("3 or more points stand in for a missing polygon", () => {
+    for (const id of ["area", "convexity", "simplicity", "centroid", "triangulation", "pick"]) {
+      expect(gate(id, ring)).toBeUndefined();
+      expect(gate(id, "0 0\n4 0")).toBeDefined();
+    }
+  });
+
+  it("gives the same answer as the same list written as G, plus a note", () => {
+    const viaPoints = all(ring, "pick").results.pick!;
+    const viaG = all("G 0 0 4 0 4 4 0 4", "pick").results.pick!;
+    expect(viaPoints.title).toBe(viaG.title);
+    expect(viaPoints.lines[0]).toMatch(/points, in order/);
+    expect(viaG.lines[0]).not.toMatch(/points, in order/);
+  });
+
+  it("a real polygon wins over the points", () => {
+    const r = all("G 0 0 1 0 0 1\n0 0\n4 0\n4 4\n0 4", "area").results.area!;
+    expect(r.lines.some((l) => /points, in order/.test(l))).toBe(false);
+    expect(r.title).toBe("2S=1");
+  });
+
+  it("point in polygon and Minkowski still need real polygons", () => {
+    expect(gate("pip", ring)).toBeDefined();
+    expect(gate("minkowski", ring)).toBeDefined();
   });
 });

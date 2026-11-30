@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import ModalPortal from "./ModalPortal";
 import { Overlay, Scene } from "../types";
 import { Settings } from "../state/settings";
@@ -32,6 +32,18 @@ function ImageScreen({ scene, viewport, size, settings, overlay, format: first, 
   const [error, setError] = useState("");
   const ready = size.w > 0 && size.h > 0;
   const vp = () => imageViewport(scene, viewport, size.w, size.h, opts);
+  // NOTE: the preview is the SVG itself (PNG is the same drawing), so what you
+  // see is what the file will contain
+  const preview = useMemo(
+    () =>
+      ready
+        ? "data:image/svg+xml;charset=utf-8," +
+          encodeURIComponent(
+            toSvg(scene, imageViewport(scene, viewport, size.w, size.h, opts), size.w, size.h, settings, overlay, opts),
+          )
+        : "",
+    [ready, scene, viewport, size.w, size.h, settings, overlay, opts],
+  );
 
   const download = async () => {
     if (format === "svg") {
@@ -63,6 +75,22 @@ function ImageScreen({ scene, viewport, size, settings, overlay, format: first, 
           { id: "svg", text: "SVG" },
         ]}
       />
+      {preview && (
+        <img
+          src={preview}
+          alt="Preview of the image"
+          className="w-full max-h-72 object-contain rounded-md border-2 border-border"
+          style={
+            opts.transparent
+              ? {
+                  backgroundImage:
+                    "conic-gradient(#8884 25%, transparent 0 50%, #8884 0 75%, transparent 0)",
+                  backgroundSize: "16px 16px",
+                }
+              : undefined
+          }
+        />
+      )}
       <p className="text-xs font-light text-border-hover">
         {size.w} × {size.h} pixels
         {format === "png" ? " (the PNG is saved at twice that)" : "; the text stays real text"}.

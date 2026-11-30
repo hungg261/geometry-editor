@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ExportScreen from "./ExportScreen";
+import ImageScreen from "./ImageScreen";
 import ImportScreen from "./ImportScreen";
 import ShareScreen from "./ShareScreen";
 import ModalPortal from "./ModalPortal";
@@ -15,6 +16,7 @@ import {
   extractCode,
 } from "../state/shareState";
 import { ALL_OFF, DEFAULT_ALGO_OPTIONS } from "../algorithms/algoRegistry";
+import { emptyOverlay } from "../types";
 import { DEFAULT_SETTINGS } from "../state/settings";
 
 afterEach(cleanup);
@@ -154,5 +156,40 @@ describe("ShareScreen", () => {
   it("shows the number of characters", async () => {
     render(<ShareScreen getData={getData} onClose={() => undefined} />);
     expect(await screen.findByText(/\d+ characters/)).toBeTruthy();
+  });
+});
+
+describe("ImageScreen preview", () => {
+  const show = (size: { w: number; h: number }) =>
+    render(
+      <ImageScreen
+        scene={parseInput("0 0\n4 3")}
+        viewport={{ cx: 0, cy: 0, scale: 20 }}
+        size={size}
+        settings={DEFAULT_SETTINGS}
+        overlay={emptyOverlay()}
+        format="png"
+        onClose={() => {}}
+      />,
+    );
+
+  it("shows a preview of the drawing that will be saved", () => {
+    show({ w: 400, h: 300 });
+    const img = screen.getByAltText("Preview of the image") as HTMLImageElement;
+    expect(img.src.startsWith("data:image/svg+xml")).toBe(true);
+    expect(decodeURIComponent(img.src.split(",")[1])).toContain("<svg");
+  });
+
+  it("follows the options (transparent background leaves the rectangle out)", () => {
+    show({ w: 400, h: 300 });
+    const img = () => screen.getByAltText("Preview of the image") as HTMLImageElement;
+    const before = decodeURIComponent(img().src.split(",")[1]);
+    fireEvent.click(screen.getByLabelText(/Transparent background/));
+    expect(decodeURIComponent(img().src.split(",")[1])).not.toBe(before);
+  });
+
+  it("has no preview before the canvas has a size", () => {
+    show({ w: 0, h: 0 });
+    expect(screen.queryByAltText("Preview of the image")).toBeNull();
   });
 });

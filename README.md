@@ -115,19 +115,25 @@ shown open (without changing its remembered state).
 | | Lattice points (Pick) | the first polygon | `I=… B=…` (points inside / on the boundary) from Pick's theorem, plus `2S`; the points are dotted when the bounding box is small. Needs whole-number vertices and a simple polygon |
 | | Minkowski sum | the first two polygons | The sum of two convex polygons, filled, counter-clockwise; title `k vertices`, with its area |
 
+**Plain points work as a polygon.** *Polygon area* and the whole *Polygon checks*
+group (except *Minkowski sum*) use the polygons of the input, and when there is
+none they read the points, in the order written, as one polygon (3 or more
+points), saying so in the result lines. Point in polygon and Minkowski sum
+need real polygons.
+
 Only **point** shapes count as points and only **segment** shapes (`S` or four
 numbers) count as segments; lines and rays are drawn but not used.
 
 | Struck through when | Algorithms |
 | --- | --- |
 | No points | Convex hull |
-| No polygon | Polygon area |
+| No polygon and fewer than 3 points | Polygon area |
 | No polygon or no points | Point in polygon |
 | Fewer than 2 points | Closest pair |
 | Fewer than 2 segments | Segment intersections |
-| No polygon | Is it convex?, Is it simple?, Centroid |
-| No polygon, or the first one has more than 500 vertices or is not simple | Triangulation |
-| No polygon, or the first one has decimals or is not simple | Lattice points (Pick) |
+| No polygon and fewer than 3 points | Is it convex?, Is it simple?, Centroid |
+| No polygon and fewer than 3 points, or the first one has more than 500 vertices or is not simple | Triangulation |
+| No polygon and fewer than 3 points, or the first one has decimals or is not simple | Lattice points (Pick) |
 | Fewer than 2 polygons, or the first two are not convex | Minkowski sum |
 
 An algorithm that is already on stays on (struck through) and can be switched
@@ -191,7 +197,7 @@ how many there are). **Decimals** (0 to 9) rounds and drops trailing zeros.
 **Download PNG** and **SVG** (under the canvas) open **Download Image**, which saves the picture as **PNG** (twice the size on screen) or
 **SVG** (text stays real text); the two chips at the top switch between them. Tick **Frame the whole drawing** to frame
 everything instead of the current view, and **Transparent background** to
-leave the background out.
+leave the background out. A preview of the picture is shown in the dialog and follows these options.
 
 ## Development
 
