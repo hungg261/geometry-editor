@@ -15,7 +15,7 @@ share-link idea.
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
-| **Algorithms** | 11 algorithms in three groups, with search; an algorithm that would show nothing is struck through and says why |
+| **Algorithms** | 15 algorithms in five groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
 | **Look** | Light / dark theme, point radius, line width, font size |
@@ -114,6 +114,10 @@ shown open (without changing its remembered state).
 | | Triangulation | the first polygon | Ear clipping: the `n-3` diagonals dashed; title `k triangles`. Needs a simple polygon of at most 500 vertices; collinear vertices are skipped |
 | | Lattice points (Pick) | the first polygon | `I=… B=…` (points inside / on the boundary) from Pick's theorem, plus `2S`; the points are dotted when the bounding box is small. Needs whole-number vertices and a simple polygon |
 | | Minkowski sum | the first two polygons | The sum of two convex polygons, filled, counter-clockwise; title `k vertices`, with its area |
+| Rotating calipers | Diameter (farthest pair) | points | The two points that are farthest apart, joined in red; title `d=…`, and the exact `d²` for whole numbers. Found on the convex hull in O(n log n) |
+| | Width | points | The narrowest strip with all points inside: the hull edge it lies on, and the dashed segment that is the width; title `w=…`, with `w²` as an exact fraction for whole numbers. Points on one line give 0 |
+| | Minimum-area rectangle | points | The smallest enclosing rectangle (it may be turned), one side on a hull edge; title `S=…`. Points on one line give a flat rectangle with area 0 |
+| Circles | Smallest enclosing circle | points | The smallest circle with every point inside or on it (Welzl, fixed seed so it never changes between draws), its centre ringed and the points that hold it up in green; title `r=…` |
 
 **Plain points work as a polygon.** *Polygon area* and the whole *Polygon checks*
 group (except *Minkowski sum*) use the polygons of the input, and when there is
@@ -151,6 +155,8 @@ numbers) count as segments; lines and rays are drawn but not used.
 | No polygon and fewer than 3 points, or the first one has more than 500 vertices or is not simple | Triangulation |
 | No polygon and fewer than 3 points, or the first one has decimals or is not simple | Lattice points (Pick) |
 | Fewer than 2 polygons, or the first two are not convex | Minkowski sum |
+| Fewer than 2 points | Diameter, Width, Minimum-area rectangle |
+| No points | Smallest enclosing circle |
 
 An algorithm that is already on stays on (struck through) and can be switched
 off; it wakes up again when the input fits. Segment intersections tries every
