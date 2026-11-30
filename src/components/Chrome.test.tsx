@@ -151,6 +151,23 @@ describe("CornerBar", () => {
     expect(screen.getByText("Tips")).toBeTruthy();
     expect(screen.getByRole("link", { name: "graph_editor" })).toBeTruthy();
   });
+
+  it("Credits name hungg261 as the author, graph_editor as hungg261's fork, anAcc22's as the original", () => {
+    render(<CornerBar onShare={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Credits" }));
+    expect(screen.getByRole("link", { name: "hungg261" }).getAttribute("href")).toBe("https://github.com/hungg261");
+    expect(screen.getByRole("link", { name: "graph_editor" }).getAttribute("href")).toBe(
+      "https://github.com/hungg261/another_graph_editor",
+    );
+    expect(screen.getByRole("link", { name: "another_graph_editor" }).getAttribute("href")).toBe(
+      "https://github.com/anAcc22/another_graph_editor",
+    );
+    expect(screen.getByRole("link", { name: "Source code" }).getAttribute("href")).toBe(
+      "https://github.com/hungg261/geometry-editor",
+    );
+    expect(document.body.textContent).toContain("personal fork");
+    expect(document.body.textContent).not.toContain("sister project of graph_editor by anAcc22");
+  });
 });
 
 describe("CanvasToolbar tools", () => {

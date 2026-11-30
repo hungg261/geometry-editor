@@ -43,6 +43,7 @@ import { getHistoryVersion, subscribeHistory } from "./state/history";
 import { Settings, loadSettings, saveSettings } from "./state/settings";
 import {
   ShareData,
+  NO_PARTS,
   ShareParts,
   buildShareData,
   decodeShare,
@@ -423,6 +424,7 @@ function App() {
         <ExportScreen
           scene={scene}
           scenes={allTexts.map(sceneOf)}
+          getShare={() => getShareData(NO_PARTS)}
           onClose={close}
         />
       )}

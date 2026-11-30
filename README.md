@@ -4,9 +4,12 @@ A computational-geometry editor for competitive programming: paste a test case
 (points, segments, polygons, circles), see it on the plane, run an algorithm on
 it, drag things around, and copy it back out in the format your solution reads.
 
-Made with React, TypeScript, Tailwind CSS, and HTML Canvas. It is the sister
-project of `graph_editor` and borrows its look, its undo history and its
-share-link idea.
+Made with React, TypeScript, Tailwind CSS, and HTML Canvas, by
+[hungg261](https://github.com/hungg261). It is the sister project of
+[graph_editor](https://github.com/hungg261/another_graph_editor) (hungg261's
+personal fork of anAcc22's
+[another_graph_editor](https://github.com/anAcc22/another_graph_editor)) and
+borrows its look, its undo history and its share-link idea.
 
 ## Features at a Glance
 
@@ -339,7 +342,8 @@ file…**), and replaces the current input.
 
 Only shapes of the chosen kind are written (the number beside each name says
 how many there are). **Decimals** (0 to 9) rounds and drops trailing zeros.
-**Download file** or **Copy**.
+**Download file** or **Copy**. **Copy share code** copies a code that **Import** takes back (it holds every tab, as
+the **Share** code does without any of its extra parts).
 
 With more than one tab, **All N tabs (t first)** writes the number of tests `t` on the first line and
 then each tab in the chosen format, one after the other; **This tab** writes only the active one.
@@ -349,7 +353,8 @@ then each tab in the chosen format, one after the other; **This tab** writes onl
 **Download PNG** and **SVG** (under the canvas) open **Download Image**, which saves the picture as **PNG** (twice the size on screen) or
 **SVG** (text stays real text); the two chips at the top switch between them. Tick **Frame the whole drawing** to frame
 everything instead of the current view, and **Transparent background** to
-leave the background out. The other tabs that are shown are faded in, and the drawings are on top, as on screen. A preview of the picture is shown in the dialog and follows these options.
+leave the background out. The other tabs that are shown are faded in, and the drawings are on top, as on screen;
+untick **Include drawings** (it appears when there are any) to save only the shapes. A preview of the picture is shown in the dialog and follows these options.
 
 ## Development
 
@@ -376,6 +381,8 @@ any static host serving `dist/` will do.
 
 ## Credits
 
-- The original [graph_editor](https://github.com/anAcc22/another_graph_editor)
-  by anAcc22, whose stack, theme and ideas this project follows
+- [hungg261](https://github.com/hungg261): author of Geometry Editor
+- [graph_editor](https://github.com/hungg261/another_graph_editor), hungg261's personal fork of the original
+  [another_graph_editor](https://github.com/anAcc22/another_graph_editor) by anAcc22. All credit for the
+  original editor, whose stack, theme and ideas this project follows, goes to anAcc22
 - [CS Academy's Graph Editor](https://csacademy.com/app/graph_editor/)

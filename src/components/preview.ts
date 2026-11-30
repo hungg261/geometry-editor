@@ -28,7 +28,7 @@ export function previewUrl(text: string, settings: Settings): string {
       fontSize: 10,
     },
     undefined,
-    { transparent: false, fit: false },
+    { drawings: true, transparent: false, fit: false },
   );
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }

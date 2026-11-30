@@ -13,11 +13,12 @@ import { Viewport, fitBBox } from "./viewport";
  */
 
 export interface ImageOptions {
+  drawings: boolean; // include the pen strokes and text notes (when there are any)
   transparent: boolean;
   fit: boolean; // frame the whole drawing instead of the current view
 }
 
-export const DEFAULT_IMAGE_OPTIONS: ImageOptions = { transparent: false, fit: false };
+export const DEFAULT_IMAGE_OPTIONS: ImageOptions = { drawings: true, transparent: false, fit: false };
 
 /* NOTE: the view that the image uses */
 export function imageViewport(
