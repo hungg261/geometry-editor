@@ -121,6 +121,22 @@ none they read the points, in the order written, as one polygon (3 or more
 points), saying so in the result lines. Point in polygon and Minkowski sum
 need real polygons.
 
+**Result buttons.** Some algorithms offer buttons under their result that rewrite
+the input (one **Undo** step each):
+
+| Algorithm | Button | Does |
+| --- | --- | --- |
+| Convex hull | **Keep only hull points** | Replaces the points by the hull points, counter-clockwise |
+| | **Hull as polygon** | Replaces the points by one polygon (`G`) through the hull |
+| Polygon area | **Make counter-clockwise** | Reverses every clockwise polygon (or the point list) |
+| Is it convex? | **Make it convex** | Keeps only the vertices on the hull |
+| Is it simple? | **Reorder by angle** | Sorts the vertices by angle around their average, which gives a simple polygon |
+| Triangulation | **Replace with triangles** | Replaces the first polygon by its triangles |
+
+The input is written again in keyword form (`P`, `S`, `G` …), so comments and
+blank lines are lost, and **Undo** brings them back. The buttons are disabled
+while the input has errors, and an algorithm that is struck through shows none.
+
 Only **point** shapes count as points and only **segment** shapes (`S` or four
 numbers) count as segments; lines and rays are drawn but not used.
 

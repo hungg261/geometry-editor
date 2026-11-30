@@ -22,11 +22,13 @@ function Harness({
   initial = {},
   focusSearch = false,
   onFocused = () => undefined,
+  onApply = () => undefined,
 }: {
   text: string;
   initial?: Partial<AlgoOn>;
   focusSearch?: boolean;
   onFocused?: () => void;
+  onApply?: (t: string) => void;
 }) {
   const [on, setOn] = useState<AlgoOn>({ ...ALL_OFF, ...initial });
   const [options, setOptions] = useState(DEFAULT_ALGO_OPTIONS);
@@ -40,6 +42,7 @@ function Harness({
       results={run.results}
       onChange={setOn}
       onOptions={setOptions}
+      onApply={onApply}
       focusSearch={focusSearch}
       onFocused={onFocused}
     />
@@ -302,5 +305,30 @@ describe("Turn all off and Restore", () => {
     fireEvent.click(link("Turn all off"));
     fireEvent.click(link("Restore 1"));
     expect(box("Polygon area").checked).toBe(true);
+  });
+});
+
+describe("result buttons", () => {
+  const square = "G 0 0 4 4 4 0 0 4";
+  it("a button rewrites the input through onApply", () => {
+    const onApply = vi.fn();
+    render(<Harness text={"0 0\n4 0\n4 4\n0 4\n2 2"} initial={{ hull: true }} onApply={onApply} />);
+    fireEvent.click(link("Keep only hull points"));
+    expect(onApply).toHaveBeenCalledWith("0 0\n4 0\n4 4\n0 4");
+  });
+
+  it("only algorithms that are on show their buttons", () => {
+    render(<Harness text={"0 0\n4 0\n4 4"} />);
+    expect(screen.queryByText("Keep only hull points")).toBeNull();
+  });
+
+  it("buttons are disabled while the input has errors", () => {
+    render(<Harness text={"0 0\n4 0\n4 4\nbad line"} initial={{ hull: true }} />);
+    expect(link("Keep only hull points").disabled).toBe(true);
+  });
+
+  it("a struck-through algorithm offers no buttons", () => {
+    render(<Harness text={square} initial={{ hull: true, triangulation: true }} />);
+    expect(screen.queryByText("Replace with triangles")).toBeNull();
   });
 });
