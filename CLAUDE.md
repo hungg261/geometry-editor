@@ -17,9 +17,13 @@ Paste a test case (points, segments, polygons, circles), see it on the plane, ru
 - Algorithms are described as data in `algorithms/algoRegistry.ts` (name, keywords, gate + reason, `run(scene) → Overlay`), help text in `algoInfo.ts`.
 
 ## Workflow
-- Git is local only for now (no remote yet). Work on a branch (`feat/mvp`), keep `main` for merged work.
-- Commit messages: `feat:` / `fix:` / `docs:` / `test:` / `chore:` prefixes.
-- Run `npm test` before committing.
+- Remote: `origin` = https://github.com/hungg261/geometry-editor.git. Work on a branch and open a PR into `main`; never push straight to `main`.
+- One branch and one PR per feature group, with its tests and README changes in the same PR; merge before starting the next group.
+- Commit messages: `feat:` / `fix:` / `docs:` / `test:` / `chore:` / `refactor:` prefixes.
+- Run `npm test`, `npm run lint` and `npm run build` before committing (lint is clean; keep it that way).
+
+## CI
+`.github/workflows/ci.yml` runs lint, test and build on every push and PR to `main`. `.gitattributes` keeps LF line endings in the repository.
 
 ## Docs must ship with the feature
 A user-visible change is not done until `README.md` matches it, in the same commit/PR. Strings in the README must match the UI labels (`algoRegistry.ts`, `algoInfo.ts`). Only reference screenshots that exist in `screenshots/`.

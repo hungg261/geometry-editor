@@ -1,0 +1,5 @@
+# Keep LF in the repository whatever the platform (Windows checkouts get CRLF).
+* text=auto eol=lf
+
+*.png binary
+*.ttf binary
