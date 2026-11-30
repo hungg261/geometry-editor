@@ -89,6 +89,28 @@ describe("toSvg", () => {
   });
 });
 
+describe("toSvg snapshot", () => {
+  // NOTE: locks the exact SVG of a small picture, so an accidental change of
+  // colours, order or numbers shows up as a diff to review
+  it("a segment, a labelled point, a circle and an overlay", () => {
+    const o = emptyOverlay();
+    o.polygons.push({ pts: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }], color: "accent", fill: true });
+    o.circles.push({ c: { x: 0, y: 0 }, r: 2, color: "good", dashed: true });
+    o.points.push({ p: { x: 1, y: 1 }, color: "bad", label: "k=1" });
+    const quiet = { ...DEFAULT_SETTINGS, showGrid: false, showAxes: false };
+    expect(
+      toSvg(parseInput("S 0 0 2 2 a\nP 1 1 pt\nC 0 0 1"), DEFAULT_VIEWPORT, 400, 300, quiet, o, DEFAULT_IMAGE_OPTIONS),
+    ).toMatchSnapshot();
+  });
+
+  it("with grid and axes in the dark theme", () => {
+    const dark = { ...DEFAULT_SETTINGS, theme: "dark" as const };
+    expect(
+      toSvg(parseInput("1 1"), { cx: 0, cy: 0, scale: 40 }, 200, 120, dark, undefined, DEFAULT_IMAGE_OPTIONS),
+    ).toMatchSnapshot();
+  });
+});
+
 describe("imageViewport", () => {
   it("uses the current view unless fit is chosen", () => {
     const scene = parseInput("100 100\n110 110");

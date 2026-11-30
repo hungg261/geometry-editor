@@ -218,6 +218,7 @@ export function runAlgos(
     results[algo.id] = r;
     overlay.polygons.push(...r.overlay.polygons);
     overlay.segments.push(...r.overlay.segments);
+    overlay.circles.push(...r.overlay.circles);
     overlay.points.push(...r.overlay.points);
   }
   return { overlay, results };

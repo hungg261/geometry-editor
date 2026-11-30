@@ -182,7 +182,7 @@ any static host serving `dist/` will do.
 | `src/input/` | `parseInput` (text → scene), `serializeInput` (rewrite a vertex), `exportInput` |
 | `src/geometry/` | Vector maths with exact orientation tests, shape helpers |
 | `src/algorithms/` | The algorithms, `algoRegistry.ts` (data for the panel) and `algoInfo.ts` (help text) |
-| `src/canvas/` | Viewport maths, hit testing, rendering, PNG / SVG export |
+| `src/canvas/` | Viewport maths, hit testing, and rendering: `renderScene` draws through a `Renderer`, with one back end for the canvas / PNG and one for SVG, so they cannot drift apart |
 | `src/state/` | Undo history, the text document, settings, share links |
 | `src/components/` | Panels and dialogs |
 

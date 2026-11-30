@@ -83,12 +83,14 @@ export interface Overlay {
   }[];
   segments: { a: Point; b: Point; color: OverlayColor; dashed?: boolean }[];
   polygons: { pts: Point[]; color: OverlayColor; fill?: boolean }[];
+  circles: { c: Point; r: number; color: OverlayColor; dashed?: boolean }[];
 }
 
 export const emptyOverlay = (): Overlay => ({
   points: [],
   segments: [],
   polygons: [],
+  circles: [],
 });
 
 export interface ParseError {
