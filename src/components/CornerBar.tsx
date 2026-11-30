@@ -58,7 +58,8 @@ function CornerBar({ onShare, onShortcuts }: Props) {
           <a className="underline" href={ORIGINAL_URL} target="_blank" rel="noreferrer">
             another_graph_editor
           </a>{" "}
-          by anAcc22, whose look, undo history and share-link idea it follows.
+          by anAcc22. It borrows its look and stack from anAcc22&apos;s editor, and its undo history and
+          share links from graph-editor.
         </p>
         <ul className="list-disc pl-4">
           <li>

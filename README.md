@@ -8,8 +8,9 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas, by
 [hungg261](https://github.com/hungg261). It is the sister project of
 [graph-editor](https://github.com/hungg261/graph-editor) (hungg261's
 personal fork of anAcc22's
-[another_graph_editor](https://github.com/anAcc22/another_graph_editor)) and
-borrows its look, its undo history and its share-link idea.
+[another_graph_editor](https://github.com/anAcc22/another_graph_editor)). It
+borrows its look and stack from anAcc22's editor, and its undo history and
+share links from graph-editor.
 
 <p align="center">
     <img src="screenshots/main.png?" />
@@ -498,5 +499,5 @@ any static host serving `dist/` will do.
 - [hungg261](https://github.com/hungg261): author of Geometry Editor
 - [graph-editor](https://github.com/hungg261/graph-editor), hungg261's personal fork of the original
   [another_graph_editor](https://github.com/anAcc22/another_graph_editor) by anAcc22. All credit for the
-  original editor, whose stack, theme and ideas this project follows, goes to anAcc22
+  original editor, whose look and stack this project follows, goes to anAcc22
 - [CS Academy's Graph Editor](https://csacademy.com/app/graph_editor/)
