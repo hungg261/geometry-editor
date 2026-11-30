@@ -8,9 +8,8 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas, by
 [hungg261](https://github.com/hungg261). It is the sister project of
 [graph-editor](https://github.com/hungg261/graph-editor) (hungg261's
 personal fork of anAcc22's
-[another_graph_editor](https://github.com/anAcc22/another_graph_editor)). It
-borrows its look and stack from anAcc22's editor, and its undo history and
-share links from graph-editor.
+[another_graph_editor](https://github.com/anAcc22/another_graph_editor)),
+and follows the look and stack of anAcc22's editor.
 
 <p align="center">
     <img src="screenshots/main.png?" />
