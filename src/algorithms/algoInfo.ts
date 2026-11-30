@@ -55,4 +55,18 @@ export const algoInfo: Record<AlgoId, string> = {
     "Minkowski sum of the first two polygons, which must be convex: the shape " +
     "swept when one polygon is slid over every point of the other. " +
     "Counter-clockwise, exact, in O(n + m).",
+  diameter:
+    "The two points that are farthest from each other (the point shapes), found " +
+    "with rotating calipers on the convex hull in O(n log n). The title shows " +
+    "the distance d, and d² is the exact integer for whole numbers.",
+  width:
+    "The smallest gap between two parallel lines that have all the points " +
+    "between them. One of the lines lies on a hull edge (drawn), and the dashed " +
+    "segment is the width itself. For whole numbers w² is shown as an exact " +
+    "fraction. A set of points on one line has width 0.",
+  minrect:
+    "The rectangle of the smallest area around all the points; it may be " +
+    "turned. One side lies on a hull edge. The title shows its area S, with " +
+    "the exact fraction for whole numbers when S is not an integer. Points on " +
+    "one line give a flat rectangle with area 0.",
 };

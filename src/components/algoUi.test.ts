@@ -49,7 +49,7 @@ describe("loading and saving", () => {
   });
 
   it("setAllGroups opens or folds every group", () => {
-    expect(setAllGroups(false)).toEqual({ hulls: false, pairs: false, polygon: false });
-    expect(setAllGroups(true)).toEqual({ hulls: true, pairs: true, polygon: true });
+    expect(setAllGroups(false)).toEqual({ hulls: false, pairs: false, polygon: false, calipers: false });
+    expect(setAllGroups(true)).toEqual({ hulls: true, pairs: true, polygon: true, calipers: true });
   });
 });

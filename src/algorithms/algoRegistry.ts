@@ -7,6 +7,7 @@ import { firstCrossing, fraction, isConvexPolygon, polygonCentroid } from "./pol
 import { MAX_TRIANGULATE, triangulate } from "./triangulate";
 import { isLatticePolygon, latticePointsIn, pick } from "./pick";
 import { minkowskiSum } from "./minkowski";
+import { diameter, minAreaRectangle, width } from "./calipers";
 import {
   counterClockwise,
   hullAsPoints,
@@ -40,13 +41,17 @@ export type AlgoId =
   | "centroid"
   | "triangulation"
   | "pick"
-  | "minkowski";
-export type GroupId = "hulls" | "pairs" | "polygon";
+  | "minkowski"
+  | "diameter"
+  | "width"
+  | "minrect";
+export type GroupId = "hulls" | "pairs" | "polygon" | "calipers";
 
 export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "hulls", name: "Hulls & polygons" },
   { id: "pairs", name: "Pairs & intersections" },
   { id: "polygon", name: "Polygon checks" },
+  { id: "calipers", name: "Rotating calipers" },
 ];
 
 export interface AlgoOptions {
@@ -456,6 +461,65 @@ export const ALGOS: AlgoEntry[] = [
         allInts(sum) ? `2S = ${a2}` : `S = ${fmt(a2 / 2)}`,
       ];
       return { overlay, title: `${sum.length} vertices`, lines };
+    },
+  },
+  {
+    id: "diameter",
+    group: "calipers",
+    name: "Diameter (farthest pair)",
+    keywords: ["diameter", "farthest", "furthest", "antipodal", "calipers", "pair"],
+    gate: (s) => (pointsOf(s).length < 2 ? "Needs at least 2 points" : undefined),
+    run: (scene) => {
+      const r = diameter(pointsOf(scene))!;
+      const overlay = emptyOverlay();
+      overlay.segments.push({ a: r.a, b: r.b, color: "bad" });
+      overlay.points.push({ p: r.a, color: "bad" }, { p: r.b, color: "bad" });
+      const d = Math.sqrt(r.d2);
+      const lines = [`d = ${fmt(d)}`];
+      if (allInts([r.a, r.b])) lines.push(`d² = ${r.d2}`);
+      lines.push(`between ${pt(r.a)} and ${pt(r.b)}`);
+      return { overlay, title: `d=${fmt(d)}`, lines };
+    },
+  },
+  {
+    id: "width",
+    group: "calipers",
+    name: "Width",
+    keywords: ["width", "thickness", "narrowest", "strip", "calipers", "parallel"],
+    gate: (s) => (pointsOf(s).length < 2 ? "Needs at least 2 points" : undefined),
+    run: (scene) => {
+      const r = width(pointsOf(scene))!;
+      const overlay = emptyOverlay();
+      overlay.segments.push({ a: r.edgeA, b: r.edgeB, color: "good" });
+      overlay.segments.push({ a: r.apex, b: r.foot, color: "good", dashed: true });
+      overlay.points.push({ p: r.apex, color: "good" });
+      const lines = [`w = ${fmt(r.width)}`];
+      if (allInts([r.edgeA, r.edgeB, r.apex])) lines.push(`w² = ${r.w2num}/${r.w2den}`);
+      lines.push(`from the hull edge ${pt(r.edgeA)} to ${pt(r.edgeB)}`);
+      return { overlay, title: `w=${fmt(r.width)}`, lines };
+    },
+  },
+  {
+    id: "minrect",
+    group: "calipers",
+    name: "Minimum-area rectangle",
+    keywords: ["rectangle", "bounding", "box", "minimum", "area", "oriented", "calipers"],
+    gate: (s) => (pointsOf(s).length < 2 ? "Needs at least 2 points" : undefined),
+    run: (scene) => {
+      const r = minAreaRectangle(pointsOf(scene))!;
+      const overlay = emptyOverlay();
+      if (r.corners.length >= 3) overlay.polygons.push({ pts: r.corners, color: "accent" });
+      else if (r.corners.length === 2) {
+        overlay.segments.push({ a: r.corners[0], b: r.corners[1], color: "accent" });
+      }
+      const lines = [`S = ${fmt(r.area)}`];
+      if (allInts([r.edgeA, r.edgeB]) && r.areaNum % r.areaDen !== 0) {
+        lines.push(`S = ${r.areaNum}/${r.areaDen}`);
+      }
+      if (r.corners.length >= 3) {
+        lines.push(`one side lies on the hull edge ${pt(r.edgeA)} to ${pt(r.edgeB)}`);
+      } else lines.push("flat: the points are on one line");
+      return { overlay, title: `S=${fmt(r.area)}`, lines };
     },
   },
 ];

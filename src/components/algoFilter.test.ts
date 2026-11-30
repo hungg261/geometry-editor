@@ -37,7 +37,7 @@ describe("visibleAlgos", () => {
   });
 
   it("the search narrows it", () => {
-    expect(names(visibleAlgos("area", false, ALL_OFF))).toEqual(["Polygon area"]);
+    expect(names(visibleAlgos("area", false, ALL_OFF))).toEqual(["Polygon area", "Minimum-area rectangle"]);
     expect(visibleAlgos("zzzz", false, ALL_OFF)).toEqual([]);
   });
 
