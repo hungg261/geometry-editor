@@ -132,14 +132,14 @@ function sanitizeAlgos(raw: unknown): ShareData["algos"] {
   const on = { ...ALL_OFF };
   const rawOn = isObj(raw.on) ? raw.on : {};
   for (const k of Object.keys(on) as (keyof AlgoOn)[]) on[k] = rawOn[k] === true;
+  // NOTE: every known option, taken only if it has the type of its default
   const rawOpt = isObj(raw.options) ? raw.options : {};
-  const options: AlgoOptions = {
-    hullKeepCollinear:
-      typeof rawOpt.hullKeepCollinear === "boolean"
-        ? rawOpt.hullKeepCollinear
-        : DEFAULT_ALGO_OPTIONS.hullKeepCollinear,
-  };
-  return { on, options };
+  const options = { ...DEFAULT_ALGO_OPTIONS } as Record<string, unknown>;
+  for (const key of Object.keys(DEFAULT_ALGO_OPTIONS)) {
+    const fallback = (DEFAULT_ALGO_OPTIONS as unknown as Record<string, unknown>)[key];
+    options[key] = typeof rawOpt[key] === typeof fallback ? rawOpt[key] : fallback;
+  }
+  return { on, options: options as unknown as AlgoOptions };
 }
 
 /* NOTE: only known, well-typed fields survive; null if there is no usable text */

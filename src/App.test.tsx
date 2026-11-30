@@ -97,6 +97,42 @@ describe("App", () => {
     expect(screen.queryByText(/^h=\d+$/)).toBeNull();
   });
 
+  it("Ctrl+K opens the Algos tab and puts the cursor in its search box", () => {
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "Modes" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("tab", { name: "Algos" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByLabelText("Search algorithms"));
+  });
+
+  it("Ctrl+K works again later, and does not grab the focus when the tab is opened by hand", () => {
+    render(<App />);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    fireEvent.click(screen.getByRole("tab", { name: "Modes" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Algos" }));
+    expect(document.activeElement).not.toBe(screen.getByLabelText("Search algorithms"));
+    fireEvent.click(screen.getByRole("tab", { name: "Modes" }));
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(document.activeElement).toBe(screen.getByLabelText("Search algorithms"));
+  });
+
+  it("Ctrl+K is left alone inside a dialog", () => {
+    render(<App />);
+    fireEvent.click(button("Export"));
+    fireEvent.keyDown(screen.getByLabelText("Exported text"), { key: "k", ctrlKey: true });
+    expect(screen.getByRole("tab", { name: "Modes" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("Turn all off and Restore work through the whole app", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Algos" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Convex hull" }));
+    fireEvent.click(screen.getByText("Turn all off"));
+    expect(screen.queryByText(/^h=\d+$/)).toBeNull();
+    fireEvent.click(screen.getByText("Restore 1"));
+    expect(screen.getByText(/^h=\d+$/)).toBeTruthy();
+  });
+
   it("the theme switch sets the theme on the page and remembers it", () => {
     render(<App />);
     expect(document.documentElement.className).toBe("light");

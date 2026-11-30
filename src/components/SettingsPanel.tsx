@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode } from "react";
 import { RANGES, Settings } from "../state/settings";
 import { CARD, HR, PILL_OFF, PILL_ON } from "./styles";
 import { Slider, Toggle } from "./ui";
@@ -7,19 +7,20 @@ interface Props {
   settings: Settings;
   onChange: (s: Settings) => void;
   algos: ReactNode; // content of the Algos tab
+  tab: SettingsTab;
+  onTab: (t: SettingsTab) => void;
 }
 
-type Tab = "modes" | "algos" | "appearance";
+export type SettingsTab = "modes" | "algos" | "appearance";
 
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: SettingsTab; label: string }[] = [
   { id: "modes", label: "Modes" },
   { id: "algos", label: "Algos" },
   { id: "appearance", label: "Appearance" },
 ];
 
 /* NOTE: the right column: three pill tabs above one card */
-function SettingsPanel({ settings, onChange, algos }: Props) {
-  const [tab, setTab] = useState<Tab>("modes");
+function SettingsPanel({ settings, onChange, algos, tab, onTab }: Props) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) =>
     onChange({ ...settings, [k]: v });
 
@@ -33,7 +34,7 @@ function SettingsPanel({ settings, onChange, algos }: Props) {
               role="tab"
               aria-selected={tab === t.id}
               className={tab === t.id ? PILL_ON : PILL_OFF}
-              onClick={() => setTab(t.id)}
+              onClick={() => onTab(t.id)}
             >
               {t.label}
             </button>

@@ -185,13 +185,10 @@ export const ALGOS: AlgoEntry[] = [
 
 export type AlgoOn = Record<AlgoId, boolean>;
 
-export const ALL_OFF: AlgoOn = {
-  hull: false,
-  area: false,
-  pip: false,
-  closest: false,
-  intersections: false,
-};
+/* NOTE: built from ALGOS, so a new algorithm can never be forgotten here */
+export const ALL_OFF = Object.fromEntries(
+  ALGOS.map((a) => [a.id, false]),
+) as AlgoOn;
 
 export interface RunOutput {
   overlay: Overlay;
