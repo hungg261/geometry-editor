@@ -39,7 +39,7 @@ interface Props {
   onFocused: () => void;
 }
 
-const LINK = "hover:text-text";
+const LINK = "hover:text-text whitespace-nowrap";
 
 function AlgoPanel({
   scene,
@@ -105,11 +105,11 @@ function AlgoPanel({
         className={`${INPUT} w-full`}
       />
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-light text-border-hover">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-light text-border-hover">
         {onCount > 0 && (
           <button
             aria-pressed={onOnlyActive}
-            className={onOnlyActive ? "text-text" : LINK}
+            className={onOnlyActive ? "text-text whitespace-nowrap" : LINK}
             onClick={() => setOnOnly(!onOnlyActive)}
           >
             On only · {onCount}
