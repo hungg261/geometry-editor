@@ -4,6 +4,8 @@
  * that dragging can rewrite exactly those two tokens.
  */
 
+import type { ColorName } from "./state/colors";
+
 export interface Point {
   x: number;
   y: number;
@@ -23,6 +25,7 @@ interface ShapeBase {
   id: number; // index in Scene.shapes
   line: number; // 0-based line where the shape starts
   label?: string;
+  color?: ColorName; // `@name` at the end of its line
 }
 
 export interface PointShape extends ShapeBase {

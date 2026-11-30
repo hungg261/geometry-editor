@@ -1,4 +1,5 @@
 import { Point, SrcRef } from "../types";
+import { ColorName, isColorName } from "../state/colors";
 
 /* NOTE: <<- Summary ->>
  * Scene -> text, the other direction. We never regenerate the whole text:
@@ -43,4 +44,19 @@ export function setVertices(
   moves: { ref: SrcRef; p: Point }[],
 ): string {
   return moves.reduce((t, m) => setVertex(t, m.ref, m.p), text);
+}
+
+/* NOTE: give the shape that starts on `line` a colour, or take its colour away
+ * (null): the trailing `@name` is replaced, added or removed and nothing else on
+ * the line changes. A last word that is not a colour (part of a label) is never
+ * touched. */
+export function setColor(text: string, line: number, color: ColorName | null): string {
+  const lines = text.split("\n");
+  const src = lines[line];
+  if (src === undefined) return text;
+  const m = /^(.*?)(\s+@([A-Za-z]+))?\s*$/.exec(src);
+  const trailing = m && m[3] !== undefined && isColorName(m[3].toLowerCase());
+  const base = trailing ? m![1] : src.replace(/\s+$/, "");
+  lines[line] = color === null ? base : `${base} @${color}`;
+  return lines.join("\n");
 }

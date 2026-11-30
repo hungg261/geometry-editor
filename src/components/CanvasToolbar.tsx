@@ -1,6 +1,10 @@
 import { ICON_BTN, TEXT_BTN } from "./styles";
 
+export type Tool = "move" | "paint";
+
 interface Props {
+  tool: Tool;
+  onTool: (t: Tool) => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -19,8 +23,8 @@ const icon = {
 };
 
 /* NOTE: the row above the canvas: Fit on the left, Undo / Redo on the right
- * (the drawing tools will join them later) */
-function CanvasToolbar({ canUndo, canRedo, onUndo, onRedo, onFit }: Props) {
+ * (the tools sit beside Fit) */
+function CanvasToolbar({ tool, onTool, canUndo, canRedo, onUndo, onRedo, onFit }: Props) {
   return (
     <div className="font-jetbrains mb-3 flex items-center justify-between gap-x-3">
       <div className="flex gap-1.5 shrink-0">
@@ -33,6 +37,25 @@ function CanvasToolbar({ canUndo, canRedo, onUndo, onRedo, onFit }: Props) {
         >
           Fit
         </button>
+        <div role="radiogroup" aria-label="Tool" className="flex gap-1.5">
+          {(
+            [
+              ["move", "Move", "Drag vertices and the view"],
+              ["paint", "Paint", "Click a shape to colour it (Alt-click removes the colour)"],
+            ] as const
+          ).map(([id, name, hint]) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={tool === id}
+              title={hint}
+              className={`${TEXT_BTN} ${tool === id ? "bg-clear-hover" : ""}`}
+              onClick={() => onTool(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="flex gap-1.5 shrink-0">
         <button

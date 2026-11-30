@@ -8,7 +8,7 @@ import {
 import { Overlay, Point, Scene, SrcRef } from "../types";
 import { Settings } from "../state/settings";
 import { sceneBBox, shapeVertices } from "../geometry/shapes";
-import { VertexHit, hitGhost, hitVertex } from "./hitTest";
+import { VertexHit, hitGhost, hitShape, hitVertex } from "./hitTest";
 import { drawScene } from "./render";
 import { tabColor } from "../state/tabColors";
 import {
@@ -40,6 +40,8 @@ interface Props {
   scene: Scene; // the active tab
   others?: OtherTab[]; // the other tabs that are shown, faded
   onActivate?: (id: number) => void; // a click on a vertex of another tab
+  tool?: "move" | "paint";
+  onPaint?: (shape: number, alt: boolean) => void; // Paint tool: a click on a shape
   viewport: Viewport;
   onViewport: (vp: Viewport) => void;
   settings: Settings;
@@ -161,6 +163,13 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     if (e.button !== 0) return;
     const { scene: sc, viewport: vp, size: sz } = live.current;
     const s = localPoint(e);
+    if (live.current.tool === "paint") {
+      const shape = hitShape(sc, vp, sz.w, sz.h, s.x, s.y);
+      if (shape !== null) {
+        live.current.onPaint?.(shape, e.altKey);
+        return;
+      }
+    }
     const hit = hitVertex(sc, vp, sz.w, sz.h, s.x, s.y);
     if (!hit) {
       // NOTE: a vertex of another tab: just switch to that tab, no drag
@@ -192,7 +201,9 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
         prev?.shape === hit?.shape && prev?.vertex === hit?.vertex ? prev : hit,
       );
       setOverOther(
-        !hit && hitGhost(live.current.others ?? [], vp, sz.w, sz.h, s.x, s.y) !== null,
+        live.current.tool === "paint"
+          ? hitShape(sc, vp, sz.w, sz.h, s.x, s.y) !== null
+          : !hit && hitGhost(live.current.others ?? [], vp, sz.w, sz.h, s.x, s.y) !== null,
       );
       return;
     }

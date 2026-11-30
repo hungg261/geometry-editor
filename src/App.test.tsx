@@ -372,3 +372,28 @@ describe("Build…", () => {
     expect(box().value).toBe(["0 0", "4 0", "4 4"].join(NLX));
   });
 });
+
+describe("Paint tool", () => {
+  it("Paint shows the colours, Move hides them", () => {
+    render(<App />);
+    expect(screen.queryByRole("radiogroup", { name: "Paint colour" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Paint" }));
+    expect(screen.getByRole("radiogroup", { name: "Paint colour" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "red" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Move" }));
+    expect(screen.queryByRole("radiogroup", { name: "Paint colour" })).toBeNull();
+  });
+
+  it("a colour written in the text is accepted without errors", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "1 1 @red\nS 0 0 1 1 @blue" } });
+    expect(screen.getByText("2 shapes")).toBeTruthy();
+    expect(box().getAttribute("aria-invalid")).toBe("false");
+  });
+
+  it("an unknown colour on a line of numbers is reported", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "1 1 @nope" } });
+    expect(screen.getByText(/Unknown colour @nope/)).toBeTruthy();
+  });
+});

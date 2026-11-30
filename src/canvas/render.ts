@@ -5,6 +5,7 @@ import { VertexHit } from "./hitTest";
 import { CanvasRenderer, Renderer } from "./renderer";
 import { Viewport, niceStep, toScreen, toWorld } from "./viewport";
 import { shapeVertices } from "../geometry/shapes";
+import { colorHex, withAlpha } from "../state/colors";
 
 /* NOTE: <<- Summary ->>
  * `renderScene` decides what a Scene (and an algorithm Overlay) looks like and
@@ -137,8 +138,8 @@ export function renderScene(
       fill: `rgba(${cr},${cg},${cb},0.08)`,
     };
     const gs = { ...settings, showLabels: false, showCoords: false };
-    for (const shape of g.scene.shapes) drawShape(r, shape, px, vp.scale, w, h, gp, gs);
-    drawVertices(r, g.scene, px, gp, gs);
+    for (const shape of g.scene.shapes) drawShape(r, shape, px, vp.scale, w, h, gp, gs, false);
+    drawVertices(r, g.scene, px, gp, gs, false);
   }
 
   for (const shape of scene.shapes) drawShape(r, shape, px, vp.scale, w, h, pal, settings);
@@ -225,9 +226,11 @@ function drawShape(
   h: number,
   pal: Palette,
   settings: Settings,
+  own = true, // NOTE: false for a faded tab: its own colours are not used
 ): void {
-  const line = { stroke: pal.shape, width: settings.lineWidth };
-  const area = { ...line, fill: pal.fill };
+  const tint = own && shape.color ? colorHex(shape.color, settings.theme) : undefined;
+  const line = { stroke: tint ?? pal.shape, width: settings.lineWidth };
+  const area = { ...line, fill: tint ? withAlpha(tint, 0.22) : pal.fill };
 
   switch (shape.kind) {
     case "point":
@@ -270,12 +273,14 @@ function drawVertices(
   px: (p: Point) => Point,
   pal: Palette,
   settings: Settings,
+  own = true,
 ): void {
   for (const shape of scene.shapes) {
+    const tint = own && shape.color ? colorHex(shape.color, settings.theme) : undefined;
     const isPoint = shape.kind === "point";
     const radius = isPoint ? settings.pointRadius : Math.max(2, settings.pointRadius - 1.5);
     for (const v of shapeVertices(shape)) {
-      r.circle(px(v), radius, { fill: isPoint ? pal.point : pal.shape });
+      r.circle(px(v), radius, { fill: tint ?? (isPoint ? pal.point : pal.shape) });
     }
     if (shape.kind === "point" && settings.showCoords) {
       drawTag(r, `(${formatNumber(shape.p.x, 4)}, ${formatNumber(shape.p.y, 4)})`, px(shape.p), pal, settings);
