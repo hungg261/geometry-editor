@@ -142,12 +142,12 @@ export function renderScene(
     };
     const gs = { ...settings, showLabels: false, showCoords: false };
     for (const shape of g.scene.shapes) drawShape(r, shape, px, vp.scale, w, h, gp, gs, false);
-    drawVertices(r, g.scene, px, gp, gs, false);
+    drawVertices(r, g.scene, px, w, gp, gs, false);
   }
 
   for (const shape of scene.shapes) drawShape(r, shape, px, vp.scale, w, h, pal, settings);
-  if (opts.overlay) drawOverlay(r, opts.overlay, px, vp.scale, pal, settings);
-  drawVertices(r, scene, px, pal, settings);
+  if (opts.overlay) drawOverlay(r, opts.overlay, px, vp.scale, w, pal, settings);
+  drawVertices(r, scene, px, w, pal, settings);
   if (opts.drawings) drawDrawings(r, opts.drawings, px, settings.theme);
 
   const hv = opts.hover;
@@ -156,7 +156,27 @@ export function renderScene(
   if (v) {
     const s = px(v);
     r.circle(s, settings.pointRadius + 4, { stroke: pal.hover, width: 2 });
-    drawTag(r, `(${formatNumber(v.x, 4)}, ${formatNumber(v.y, 4)})`, s, pal, settings);
+    drawTag(r, `(${formatNumber(v.x, 4)}, ${formatNumber(v.y, 4)})`, s, w, pal, settings);
+  }
+}
+
+/* NOTE: a label beside a point; a label that would run off the right edge of
+ * the picture goes to the left of the point instead (the font is monospace) */
+function labelBeside(
+  r: Renderer,
+  text: string,
+  at: Point,
+  dx: number,
+  y: number,
+  w: number,
+  settings: Settings,
+  fill: string,
+): void {
+  const width = text.length * settings.fontSize * 0.6;
+  if (at.x + dx + width > w && at.x - dx - width >= 0) {
+    r.text(text, { x: at.x - dx, y }, { fill, align: "right" });
+  } else {
+    r.text(text, { x: at.x + dx, y }, { fill });
   }
 }
 
@@ -263,11 +283,7 @@ function drawShape(
 
   if (settings.showLabels && shape.label) {
     const anchor = px(shapeVertices(shape)[0]);
-    r.text(
-      shape.label,
-      { x: anchor.x + settings.pointRadius + 4, y: anchor.y - settings.pointRadius - 3 },
-      { fill: pal.text },
-    );
+    labelBeside(r, shape.label, anchor, settings.pointRadius + 4, anchor.y - settings.pointRadius - 3, w, settings, pal.text);
   }
 }
 
@@ -275,6 +291,7 @@ function drawVertices(
   r: Renderer,
   scene: Scene,
   px: (p: Point) => Point,
+  w: number,
   pal: Palette,
   settings: Settings,
   own = true,
@@ -287,7 +304,7 @@ function drawVertices(
       r.circle(px(v), radius, { fill: tint ?? (isPoint ? pal.point : pal.shape) });
     }
     if (shape.kind === "point" && settings.showCoords) {
-      drawTag(r, `(${formatNumber(shape.p.x, 4)}, ${formatNumber(shape.p.y, 4)})`, px(shape.p), pal, settings);
+      drawTag(r, `(${formatNumber(shape.p.x, 4)}, ${formatNumber(shape.p.y, 4)})`, px(shape.p), w, pal, settings);
     }
   }
 }
@@ -323,14 +340,11 @@ function drawTag(
   r: Renderer,
   text: string,
   at: Point,
+  w: number,
   pal: Palette,
   settings: Settings,
 ): void {
-  r.text(
-    text,
-    { x: at.x + settings.pointRadius + 5, y: at.y + settings.fontSize + 2 },
-    { fill: pal.text },
-  );
+  labelBeside(r, text, at, settings.pointRadius + 5, at.y + settings.fontSize + 2, w, settings, pal.text);
 }
 
 function drawOverlay(
@@ -338,6 +352,7 @@ function drawOverlay(
   overlay: Overlay,
   px: (p: Point) => Point,
   scale: number,
+  w: number,
   pal: Palette,
   settings: Settings,
 ): void {
@@ -371,11 +386,7 @@ function drawOverlay(
     const color = overlayColor(pt.color, pal);
     if (!pt.bare) r.circle(s, settings.pointRadius + 3, { stroke: color, width: 2 });
     if (pt.label) {
-      r.text(
-        pt.label,
-        { x: s.x + settings.pointRadius + 6, y: s.y - settings.pointRadius - 4 },
-        { fill: color },
-      );
+      labelBeside(r, pt.label, s, settings.pointRadius + 6, s.y - settings.pointRadius - 4, w, settings, color);
     }
   }
 }

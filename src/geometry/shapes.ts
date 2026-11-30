@@ -16,6 +16,14 @@ export function shapeVertices(s: Shape): Vertex[] {
   }
 }
 
+/* NOTE: dragging an end of a line or ray onto its other end would make an
+ * invalid shape (the text would no longer parse); such a move is refused */
+export function degenerateMove(s: Shape, vertex: number, p: Point): boolean {
+  if (s.kind !== "line" && s.kind !== "ray") return false;
+  const other = vertex === 0 ? s.b : s.a;
+  return other.x === p.x && other.y === p.y;
+}
+
 export function allVertices(scene: Scene): Vertex[] {
   return scene.shapes.flatMap(shapeVertices);
 }

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Overlay, Point, Scene, SrcRef } from "../types";
 import { Settings } from "../state/settings";
-import { sceneBBox, shapeVertices } from "../geometry/shapes";
+import { degenerateMove, sceneBBox, shapeVertices } from "../geometry/shapes";
 import { VertexHit, hitGhost, hitShape, hitVertex } from "./hitTest";
 import { drawingsAt, noteAt } from "./drawingHit";
 import { DEFAULT_ERASER, DEFAULT_PEN, DEFAULT_TEXT_STYLE, PenStyle, TextStyle, Tool } from "./tools";
@@ -19,6 +19,7 @@ import { tabColor } from "../state/tabColors";
 import {
   Viewport,
   fitBBox,
+  shouldAutoFit,
   panBy,
   snapPoint,
   toScreen,
@@ -44,6 +45,7 @@ export interface OtherTab {
 
 interface Props {
   scene: Scene; // the active tab
+  tabId?: number; // which tab it is: opening another tab keeps the view
   others?: OtherTab[]; // the other tabs that are shown, faded
   onActivate?: (id: number) => void; // a click on a vertex of another tab
   tool?: Tool;
@@ -68,7 +70,7 @@ interface Props {
 
 type Drag =
   | { kind: "pan"; x: number; y: number }
-  | { kind: "vertex"; ref: SrcRef }
+  | { kind: "vertex"; ref: SrcRef; shape: number; vertex: number }
   | { kind: "pen"; last: Point }
   | { kind: "erase"; ids: Set<number> };
 
@@ -145,16 +147,19 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
   // NOTE: fit once when the size is first known, and when the first shape appears
   const fitted = useRef(props.skipInitialFit ?? false);
   const hadShapes = useRef(false);
+  const lastTab = useRef(props.tabId);
   useEffect(() => {
     if (size.w <= 0 || size.h <= 0) return;
     const has = scene.shapes.length > 0;
-    if (!fitted.current || (has && !hadShapes.current)) {
+    const tabChanged = lastTab.current !== props.tabId;
+    lastTab.current = props.tabId;
+    if (shouldAutoFit({ fitted: fitted.current, had: hadShapes.current, has, tabChanged })) {
       fitted.current = true;
       onViewport(fitBBox(sceneBBox(extent()), size.w, size.h));
     }
     hadShapes.current = has;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, scene.shapes.length]);
+  }, [size, scene.shapes.length, props.tabId]);
 
   // NOTE: wheel needs a non-passive listener to stop the page from scrolling
   useEffect(() => {
@@ -284,7 +289,7 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     setDragging(true);
     if (hit) {
       const v = shapeVertices(sc.shapes[hit.shape])[hit.vertex];
-      drag.current = { kind: "vertex", ref: v.ref };
+      drag.current = { kind: "vertex", ref: v.ref, shape: hit.shape, vertex: hit.vertex };
       live.current.onDragStart();
     } else {
       drag.current = { kind: "pan", x: s.x, y: s.y };
@@ -323,6 +328,9 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     } else {
       let w = toWorld(vp, sz.w, sz.h, s);
       if (live.current.settings.snap && !e.altKey) w = snapPoint(w);
+      // NOTE: a line or ray end never lands on its other end (it would stop parsing)
+      const moved = sc.shapes[d.shape];
+      if (moved && degenerateMove(moved, d.vertex, w)) return;
       live.current.onMoveVertex(d.ref, w);
     }
   };
@@ -358,7 +366,7 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
           ? "text"
           : dragging
             ? "grabbing"
-            : hover
+            : hover && tool !== "paint"
               ? "move"
               : overOther
                 ? "pointer"

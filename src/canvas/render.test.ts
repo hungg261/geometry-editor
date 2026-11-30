@@ -248,4 +248,13 @@ describe("pen strokes and text notes", () => {
     expect(calls.some((c) => c.startsWith("bold 20px"))).toBe(true);
     expect(calls[calls.length - 1]).toBe(calls[0]);
   });
+
+  it("a coordinate tag that would pass the right edge goes to the left of the point", () => {
+    const r = recorder();
+    drawScene(r.ctx, 800, 600, { cx: 0, cy: 0, scale: 40 }, parseInput("9.9 0"), { settings: { ...DEFAULT_SETTINGS, showCoords: true } });
+    const aligns = r.calls.filter((c) => c.name === "fillText" && c.args[0] === "(9.9, 0)");
+    expect(aligns.length).toBe(1);
+    // x of a point at 9.9 is 796: the text must start to the left of it
+    expect(aligns[0].args[1] as number).toBeLessThan(796);
+  });
 });

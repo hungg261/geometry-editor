@@ -19,7 +19,7 @@ export interface PaintStyle {
 
 export interface TextStyle {
   fill: string;
-  align?: "left" | "center";
+  align?: "left" | "center" | "right";
   size?: number; // font size in px (default: the settings' font size)
   bold?: boolean;
 }
@@ -109,7 +109,7 @@ export class CanvasRenderer implements Renderer {
   text(s: string, at: Point, style: TextStyle): void {
     const { ctx } = this;
     ctx.fillStyle = style.fill;
-    ctx.textAlign = style.align === "center" ? "center" : "left";
+    ctx.textAlign = style.align ?? "left";
     const custom = style.size !== undefined || style.bold === true;
     if (custom) ctx.font = `${style.bold ? "bold " : ""}${style.size ?? this.fontSize}px "Jetbrains Mono", monospace`;
     ctx.fillText(s, at.x, at.y);
@@ -183,7 +183,7 @@ export class SvgRenderer implements Renderer {
   }
 
   text(s: string, at: Point, style: TextStyle): void {
-    const anchor = style.align === "center" ? "middle" : "start";
+    const anchor = style.align === "center" ? "middle" : style.align === "right" ? "end" : "start";
     const font =
       (style.size !== undefined ? ` font-size="${style.size}"` : "") +
       (style.bold ? ' font-weight="bold"' : "");

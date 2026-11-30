@@ -8,6 +8,7 @@ import {
   fitBBox,
   niceStep,
   panBy,
+  shouldAutoFit,
   snapPoint,
   toScreen,
   toWorld,
@@ -168,5 +169,22 @@ describe("snapPoint", () => {
 
   it("rounds to a step", () => {
     expect(snapPoint({ x: 7.2, y: 12.6 }, 5)).toEqual({ x: 5, y: 15 });
+  });
+});
+
+describe("shouldAutoFit", () => {
+  const base = { fitted: true, had: false, has: true, tabChanged: false };
+  it("fits when the size is first known", () => {
+    expect(shouldAutoFit({ ...base, fitted: false })).toBe(true);
+  });
+  it("fits when the first shape appears", () => {
+    expect(shouldAutoFit(base)).toBe(true);
+  });
+  it("keeps the view when another tab is opened", () => {
+    expect(shouldAutoFit({ ...base, tabChanged: true })).toBe(false);
+  });
+  it("does nothing otherwise", () => {
+    expect(shouldAutoFit({ ...base, had: true })).toBe(false);
+    expect(shouldAutoFit({ ...base, has: false })).toBe(false);
   });
 });

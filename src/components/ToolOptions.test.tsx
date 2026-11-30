@@ -30,9 +30,10 @@ const setup = (tool: Tool, count = 0) => {
 };
 
 describe("ToolOptions", () => {
-  it("Move shows nothing", () => {
+  it("Move shows only a hint", () => {
     setup("move");
-    expect(document.body.textContent).toBe("");
+    expect(document.body.textContent).toMatch(/Drag a vertex/);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("Paint: the colours with none, no Clear drawings", () => {
