@@ -281,28 +281,34 @@ describe("quick Random and its gear", () => {
     expect(screen.getByRole("dialog", { name: "Random" })).toBeTruthy();
   });
 
-  it("once set up, Random makes a new case at once with a new seed, no dialog", () => {
+  it("once set up, Random makes a new case at once, no dialog, and Undo goes back", () => {
     render(<App />);
     fireEvent.click(button("Random"));
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     const first = box().value;
-    const seed1 = JSON.parse(localStorage.getItem(SAVED)!).seed;
     fireEvent.click(button("Random"));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(box().value).not.toBe(first);
-    expect(JSON.parse(localStorage.getItem(SAVED)!).seed).not.toBe(seed1);
     fireEvent.click(button("Undo"));
     expect(box().value).toBe(first);
   });
 
-  it("the gear opens the settings, which show the seed the last press used", () => {
+  it("the gear opens the settings that were saved", () => {
     render(<App />);
     fireEvent.click(button("Random"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Points" }), { target: { value: "17" } });
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    fireEvent.click(button("Random"));
-    const used = JSON.parse(localStorage.getItem(SAVED)!).seed;
     fireEvent.click(button("Random settings"));
-    expect((screen.getByRole("textbox", { name: "Seed" }) as HTMLInputElement).value).toBe(String(used));
+    expect((screen.getByRole("textbox", { name: "Points" }) as HTMLInputElement).value).toBe("17");
+  });
+
+  it("Random and its gear are under the input box, beside Clear, not at the top", () => {
+    render(<App />);
+    const input = screen.getByRole("region", { name: "Input" });
+    expect(within(input).getByRole("button", { name: "Random" })).toBeTruthy();
+    expect(within(input).getByRole("button", { name: "Random settings" })).toBeTruthy();
+    expect(within(input).getByRole("button", { name: "Clear" })).toBeTruthy();
+    expect(within(screen.getByLabelText("Input column")).getByRole("button", { name: "Init: load a sample" })).toBeTruthy();
   });
 
   it("the quick press follows the saved destination", () => {

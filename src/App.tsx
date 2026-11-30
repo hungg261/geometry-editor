@@ -23,8 +23,7 @@ import ShareScreen from "./components/ShareScreen";
 import { DEFAULT_TEXT } from "./components/examples";
 import { BTN_OUTLINE, PILL_OFF } from "./components/styles";
 import { generateRandom, validateRandom } from "./random/generator";
-import { hasSavedRandom, loadRandom, saveRandom } from "./random/storage";
-import { newSeed } from "./random/prng";
+import { hasSavedRandom, loadRandom } from "./random/storage";
 import {
   ALL_OFF,
   AlgoOn,
@@ -222,9 +221,8 @@ function App() {
     setTimeout(() => canvas.current?.fit(), 0);
   };
 
-  // NOTE: the Random button: once the settings exist it makes a new case at once
-  // with a fresh seed (kept in the settings, so the dialog shows how to repeat
-  // it); the gear opens the settings. Nothing saved or unusable: open the dialog.
+  // NOTE: the Random button: once the settings exist it makes a new case at once;
+  // the gear opens the settings. Nothing saved or unusable: open the dialog.
   const quickRandom = () => {
     const open = (notice = "") => {
       setRandomNotice(notice);
@@ -233,11 +231,9 @@ function App() {
     if (!hasSavedRandom()) return open();
     const saved = loadRandom();
     if (validateRandom(saved)) return open();
-    const next = { ...saved, seed: newSeed() };
-    const r = generateRandom(next);
+    const r = generateRandom(saved);
     if (!r.ok) return open(r.error.message);
-    saveRandom(next);
-    startFrom(r.text, next.target);
+    startFrom(r.text, saved.target);
   };
 
   const toggleHidden = (id: number) =>
@@ -260,26 +256,6 @@ function App() {
           <button className={PILL_OFF} aria-label="Init: load a sample" onClick={() => setModal("init")}>
             Init
           </button>
-          <div className="inline-flex">
-            <button
-              className={`${PILL_OFF} rounded-r-none border-r-0 bg-randomize hover:bg-randomize-hover active:bg-randomize-active`}
-              title="Make a new random case with the saved settings"
-              onClick={quickRandom}
-            >
-              Random
-            </button>
-            <button
-              className={`${PILL_OFF} rounded-l-none bg-randomize px-1.5 hover:bg-randomize-hover active:bg-randomize-active`}
-              aria-label="Random settings"
-              title="Random settings"
-              onClick={() => {
-                setRandomNotice("");
-                setModal("random");
-              }}
-            >
-              ⚙
-            </button>
-          </div>
         </div>
         <TabBar
           tabs={ws.tabs}
@@ -297,6 +273,11 @@ function App() {
           shapeCount={scene.shapes.length}
           onEdit={(t) => d.edit(t)}
           onClear={() => d.set("")}
+          onRandom={quickRandom}
+          onRandomSettings={() => {
+            setRandomNotice("");
+            setModal("random");
+          }}
         />
       </aside>
 

@@ -12,9 +12,9 @@ describe("sanitizeRandom", () => {
     }
   });
   it("keeps well-typed fields and drops the rest", () => {
-    const c = sanitizeRandom({ count: 7, seed: "no", kind: "convex", layout: "lines", junk: 1, distinct: false });
+    const c = sanitizeRandom({ count: 7, seed: 5, kind: "convex", layout: "lines", junk: 1, distinct: false });
     expect(c.count).toBe(7);
-    expect(c.seed).toBe(DEFAULT_RANDOM.seed);
+    expect("seed" in c).toBe(false); // NOTE: an old saved seed is simply ignored
     expect(c.kind).toBe("convex");
     expect(c.layout).toBe("lines");
     expect(c.distinct).toBe(false);

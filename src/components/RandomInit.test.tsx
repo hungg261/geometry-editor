@@ -8,7 +8,7 @@ import { previewUrl } from "./preview";
 import { EXAMPLES } from "./examples";
 import { DEFAULT_SETTINGS } from "../state/settings";
 import { parseInput } from "../input/parseInput";
-import { generateRandom, DEFAULT_RANDOM } from "../random/generator";
+import { DEFAULT_RANDOM } from "../random/generator";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -17,14 +17,16 @@ const field = (name: string) => screen.getByRole("textbox", { name }) as HTMLInp
 const generate = () => screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement;
 
 describe("RandomScreen", () => {
-  it("Generate gives text that matches the configuration, into this tab", async () => {
+  it("Generate gives valid input that matches the configuration, into this tab", async () => {
     const onGenerate = vi.fn();
     const onClose = vi.fn();
     render(<RandomScreen onGenerate={onGenerate} onClose={onClose} />);
     await userEvent.click(generate());
-    const want = generateRandom(DEFAULT_RANDOM);
-    expect(want.ok && onGenerate).toBeTruthy();
-    expect(onGenerate).toHaveBeenCalledWith(want.ok ? want.text : "", "this");
+    const [text, target] = onGenerate.mock.calls[0];
+    expect(target).toBe("this");
+    const scene = parseInput(text);
+    expect(scene.errors).toEqual([]);
+    expect(scene.shapes).toHaveLength(DEFAULT_RANDOM.count);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -64,17 +66,14 @@ describe("RandomScreen", () => {
 
   it("an empty field is an error, not a crash", async () => {
     render(<RandomScreen onGenerate={() => {}} onClose={() => {}} />);
-    await userEvent.clear(field("Seed"));
+    await userEvent.clear(field("Max x"));
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("New seed changes the seed field", async () => {
+  it("has no seed", () => {
     render(<RandomScreen onGenerate={() => {}} onClose={() => {}} />);
-    const before = field("Seed").value;
-    vi.spyOn(Math, "random").mockReturnValue(0.123456789);
-    await userEvent.click(screen.getByRole("button", { name: "New seed" }));
-    expect(field("Seed").value).not.toBe(before);
-    vi.restoreAllMocks();
+    expect(screen.queryByRole("textbox", { name: /seed/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /seed/i })).toBeNull();
   });
 
   it("shows only the options of the chosen kind", async () => {

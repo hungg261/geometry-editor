@@ -1,5 +1,5 @@
 import { ParseError } from "../types";
-import { BTN_CLEAR, CARD, TEXTAREA } from "./styles";
+import { BTN_CLEAR, BTN_GREEN, CARD, TEXTAREA } from "./styles";
 
 interface Props {
   text: string;
@@ -7,6 +7,8 @@ interface Props {
   shapeCount: number;
   onEdit: (text: string) => void;
   onClear: () => void;
+  onRandom: () => void; // make a case at once with the saved settings
+  onRandomSettings: () => void; // the gear
 }
 
 const PLACEHOLDER = `One shape per line:
@@ -18,7 +20,15 @@ or "n", then n lines "x y"`;
 
 /* NOTE: the input card: the text box, what is wrong with it (or how many
  * shapes it holds) and the Clear button */
-function InputPanel({ text, errors, shapeCount, onEdit, onClear }: Props) {
+function InputPanel({
+  text,
+  errors,
+  shapeCount,
+  onEdit,
+  onClear,
+  onRandom,
+  onRandomSettings,
+}: Props) {
   const bad = errors.length > 0;
   return (
     <section className={`${CARD} list-none`} aria-label="Input">
@@ -58,6 +68,23 @@ function InputPanel({ text, errors, shapeCount, onEdit, onClear }: Props) {
         <button className={BTN_CLEAR} onClick={onClear} disabled={text === ""}>
           Clear
         </button>
+        <div className="inline-flex">
+          <button
+            className={`${BTN_GREEN} rounded-r-none`}
+            title="Make a new random case with the saved settings"
+            onClick={onRandom}
+          >
+            Random
+          </button>
+          <button
+            className={`${BTN_GREEN} rounded-l-none border-l border-border px-1.5`}
+            aria-label="Random settings"
+            title="Random settings"
+            onClick={onRandomSettings}
+          >
+            ⚙
+          </button>
+        </div>
       </div>
     </section>
   );

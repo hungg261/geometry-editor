@@ -18,11 +18,20 @@ import { intersectSegments } from "../algorithms/segmentIntersections";
 import { pointsOf, polygonsOf, segmentsOf, circlesOf } from "../algorithms/sceneQuery";
 
 const cfg = (over: Partial<RandConfig>): RandConfig => ({ ...DEFAULT_RANDOM, ...over });
-const make = (c: RandConfig) => {
-  const r = generateRandom(c);
+const make = (c: RandConfig, seed = 1) => {
+  const r = generateRandom(c, mulberry32(seed));
   if (!r.ok) throw new Error(r.error.message);
   return r.text;
 };
+
+describe("Math.random is the default", () => {
+  it("two calls differ and both are valid", () => {
+    const a = generateRandom(cfg({ count: 30, maxX: 1000, maxY: 1000 }));
+    const b = generateRandom(cfg({ count: 30, maxX: 1000, maxY: 1000 }));
+    expect(a.ok && b.ok).toBe(true);
+    if (a.ok && b.ok) expect(a.text).not.toBe(b.text);
+  });
+});
 
 describe("mulberry32", () => {
   it("the same seed gives the same sequence, another seed another one", () => {
@@ -37,15 +46,15 @@ describe("mulberry32", () => {
 });
 
 describe("determinism", () => {
-  it("the same configuration and seed give the same text, for every kind", () => {
+  it("the same configuration and the same generator give the same text, for every kind", () => {
     for (const k of KINDS) {
       const c = cfg({ kind: k.id, count: Math.max(k.min, 6), maxX: 50, maxY: 50 });
       expect(make(c)).toBe(make(c));
     }
   });
-  it("another seed gives another text", () => {
-    expect(make(cfg({ seed: 1, count: 20, maxX: 100, maxY: 100 }))).not.toBe(
-      make(cfg({ seed: 2, count: 20, maxX: 100, maxY: 100 })),
+  it("another generator gives another text", () => {
+    expect(make(cfg({ count: 20, maxX: 100, maxY: 100 }), 1)).not.toBe(
+      make(cfg({ count: 20, maxX: 100, maxY: 100 }), 2),
     );
   });
 });
@@ -84,7 +93,7 @@ describe("convex polygon", () => {
   it("has exactly k corners and is convex (property)", () => {
     fc.assert(
       fc.property(fc.integer({ min: 3, max: 12 }), fc.integer({ min: 0, max: 5000 }), (k, seed) => {
-        const r = generateRandom(cfg({ kind: "convex", count: k, minX: 0, maxX: 100, minY: 0, maxY: 100, seed }));
+        const r = generateRandom(cfg({ kind: "convex", count: k, minX: 0, maxX: 100, minY: 0, maxY: 100 }), mulberry32(seed));
         expect(r.ok).toBe(true);
         if (!r.ok) return;
         const scene = parseInput(r.text);
@@ -111,7 +120,7 @@ describe("simple polygon", () => {
   it("is simple (property)", () => {
     fc.assert(
       fc.property(fc.integer({ min: 3, max: 30 }), fc.integer({ min: 0, max: 5000 }), (k, seed) => {
-        const r = generateRandom(cfg({ kind: "simple", count: k, minX: 0, maxX: 40, minY: 0, maxY: 40, seed }));
+        const r = generateRandom(cfg({ kind: "simple", count: k, minX: 0, maxX: 40, minY: 0, maxY: 40 }), mulberry32(seed));
         expect(r.ok).toBe(true);
         if (!r.ok) return;
         const poly = polygonsOf(parseInput(r.text))[0];
@@ -126,7 +135,7 @@ describe("segments", () => {
   it("none meets another when noCross is on (property)", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 12 }), fc.integer({ min: 0, max: 5000 }), (n, seed) => {
-        const r = generateRandom(cfg({ kind: "segments", count: n, maxX: 60, maxY: 60, noCross: true, seed }));
+        const r = generateRandom(cfg({ kind: "segments", count: n, maxX: 60, maxY: 60, noCross: true }), mulberry32(seed));
         expect(r.ok).toBe(true);
         if (!r.ok) return;
         const segs = segmentsOf(parseInput(r.text));
@@ -163,7 +172,7 @@ describe("circles", () => {
 
 describe("special sets", () => {
   it("collinear points are all on one line and different", () => {
-    const pts = pointsOf(parseInput(make(cfg({ kind: "collinear", count: 8, maxX: 20, maxY: 20, seed: 3 }))));
+    const pts = pointsOf(parseInput(make(cfg({ kind: "collinear", count: 8, maxX: 20, maxY: 20 }), 3)));
     expect(pts).toHaveLength(8);
     expect(new Set(pts.map((p) => `${p.x},${p.y}`)).size).toBe(8);
     const [a, b] = [pts[0], pts[1]];
@@ -237,7 +246,7 @@ describe("any valid configuration gives parseable input of the right size (prope
         fc.integer({ min: 0, max: 99999 }),
         fc.constantFrom("block" as const, "lines" as const),
         (kind, count, decimals, seed, layout) => {
-          const r = generateRandom(cfg({ kind, count, decimals, seed, layout, minX: -50, maxX: 50, minY: -50, maxY: 50 }));
+          const r = generateRandom(cfg({ kind, count, decimals, layout, minX: -50, maxX: 50, minY: -50, maxY: 50 }), mulberry32(seed));
           expect(r.ok).toBe(true);
           if (!r.ok) return;
           const scene = parseInput(r.text);
@@ -250,8 +259,8 @@ describe("any valid configuration gives parseable input of the right size (prope
 });
 
 describe("summarize", () => {
-  it("names the kind, the box and the seed", () => {
-    expect(summarize(cfg({ count: 5, seed: 9 }))).toBe("5 points in x 0..10, y 0..10, seed 9");
+  it("names the kind and the box", () => {
+    expect(summarize(cfg({ count: 5 }))).toBe("5 points in x 0..10, y 0..10");
     expect(summarize(cfg({ kind: "convex", count: 6 }))).toContain("6-corner polygon");
   });
 });

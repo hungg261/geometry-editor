@@ -12,8 +12,7 @@ import {
   warnings,
 } from "../random/generator";
 import { loadRandom, saveRandom } from "../random/storage";
-import { newSeed } from "../random/prng";
-import { BTN_CLEAR, BTN_GREEN, INPUT } from "./styles";
+import { BTN_GREEN, INPUT } from "./styles";
 import { Chips } from "./ui";
 
 export type Target = RandTarget;
@@ -39,7 +38,7 @@ function NumField({
 }) {
   const [text, setText] = useState(String(value));
   useEffect(() => {
-    // NOTE: follow the value when it was changed from outside (New seed)
+    // NOTE: follow the value when it was changed from outside
     setText((t) => (Number(t) === value ? t : Number.isFinite(value) ? String(value) : ""));
   }, [value]);
   return (
@@ -113,13 +112,6 @@ function RandomScreen({ onGenerate, onClose, notice = "" }: Props) {
         onChange={(v) => set({ decimals: v })}
         width="w-16"
       />
-
-      <div className="flex items-end justify-between gap-2">
-        <NumField label="Seed" value={cfg.seed} onChange={(v) => set({ seed: v })} width="w-32" />
-        <button className={BTN_CLEAR} onClick={() => set({ seed: newSeed() })}>
-          New seed
-        </button>
-      </div>
 
       {cfg.kind === "points" && (
         <label className="flex items-center space-x-2 text-sm cursor-pointer">

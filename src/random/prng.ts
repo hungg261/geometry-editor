@@ -1,5 +1,6 @@
-/* NOTE: a small seeded generator (mulberry32): the same seed always gives the
- * same sequence, so a test case can be shared or made again from its seed. */
+/* NOTE: a small generator that always gives the same sequence for the same seed
+ * (mulberry32). The editor does not offer seeds; it is used where a result must
+ * not change between draws (the enclosing circle's shuffle) and by the tests. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -10,7 +11,3 @@ export function mulberry32(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-/* NOTE: a fresh seed for the "New seed" button (the only place that is not
- * deterministic) */
-export const newSeed = (): number => Math.floor(Math.random() * 1_000_000_000);

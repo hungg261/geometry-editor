@@ -3,11 +3,9 @@ import { formatNumber } from "../input/serializeInput";
 import { convexHull } from "../algorithms/convexHull";
 import { isSimplePolygon } from "../algorithms/polygonArea";
 import { intersectSegments } from "../algorithms/segmentIntersections";
-import { mulberry32 } from "./prng";
 
 /* NOTE: <<- Summary ->>
- * Random test cases from a configuration and a seed: the same configuration and
- * seed always give the same text. `validateRandom` says what is wrong with a
+ * Random test cases from a configuration. `validateRandom` says what is wrong with a
  * configuration before anything is generated; `generateRandom` then returns the
  * text (it can still fail for hard cases, such as a convex polygon with too many
  * corners for the box). The output is ordinary input for the editor.
@@ -55,7 +53,6 @@ export interface RandConfig {
   minY: number;
   maxY: number;
   decimals: number; // 0 = whole numbers
-  seed: number;
   distinct: boolean; // points: no two equal
   noCross: boolean; // segments: none meets another
   minR: number; // circles
@@ -72,7 +69,6 @@ export const DEFAULT_RANDOM: RandConfig = {
   minY: 0,
   maxY: 10,
   decimals: 0,
-  seed: 1,
   distinct: true,
   noCross: false,
   minR: 1,
@@ -105,7 +101,7 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
 
 export function validateRandom(c: RandConfig): RandErr | null {
   const k = kindOf(c.kind);
-  const nums = [c.count, c.minX, c.maxX, c.minY, c.maxY, c.decimals, c.seed, c.minR, c.maxR];
+  const nums = [c.count, c.minX, c.maxX, c.minY, c.maxY, c.decimals, c.minR, c.maxR];
   if (!nums.every(finite)) return { code: "number", message: "Every field needs a number." };
   if (!Number.isInteger(c.count) || c.count < k.min || c.count > k.max) {
     return { code: "count", message: `${k.countLabel}: whole number from ${k.min} to ${k.max}.` };
@@ -358,10 +354,12 @@ const FAIL: Record<string, string> = {
   collinear: "The box is too short to hold that many collinear points.",
 };
 
-export function generateRandom(c: RandConfig): RandResult {
+/* NOTE: `random` is Math.random in the editor; the tests pass a seeded one so
+ * that what they check can be repeated */
+export function generateRandom(c: RandConfig, random: () => number = Math.random): RandResult {
   const bad = validateRandom(c);
   if (bad) return { ok: false, error: bad };
-  const rnd = mulberry32(c.seed);
+  const rnd = random;
   const f = (v: number) => formatNumber(v, c.decimals);
   const xy = (p: Point) => `${f(p.x)} ${f(p.y)}`;
   const fail = (kind: string): RandResult => ({
@@ -425,5 +423,5 @@ export function summarize(c: RandConfig): string {
   const k = kindOf(c.kind);
   const num = (v: number) => formatNumber(v, MAX_DECIMALS);
   const what = c.kind === "convex" || c.kind === "simple" ? `${c.count}-corner polygon` : `${c.count} ${k.name.toLowerCase()}`;
-  return `${what} in x ${num(c.minX)}..${num(c.maxX)}, y ${num(c.minY)}..${num(c.maxY)}, seed ${c.seed}`;
+  return `${what} in x ${num(c.minX)}..${num(c.maxX)}, y ${num(c.minY)}..${num(c.maxY)}`;
 }
