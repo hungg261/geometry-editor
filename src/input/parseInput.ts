@@ -1,4 +1,5 @@
 import { ParseError, Scene, Shape, Vertex } from "../types";
+import { COLOR_NAMES, ColorName, isColorName } from "../state/colors";
 
 /* NOTE: <<- Summary ->>
  * Text -> Scene. One shape per line; see README "Input" for the grammar.
@@ -9,6 +10,9 @@ import { ParseError, Scene, Shape, Vertex } from "../types";
  *                                     C cx cy r [label]       (circle)
  *   n                  then n lines `x y`, each one a point
  *   G x1 y1 ... xk yk  polygon        G n  then n lines `x y`
+ *
+ * Any line may end with `@red` (or another of the twelve colour names) to colour
+ * its shape; on an `n` or `G n` header the colour is for the whole block.
  *
  * Blank lines and lines starting with `#` are ignored. A bad line is reported
  * and skipped; the other lines still make shapes.
@@ -22,6 +26,31 @@ export const isNumber = (t: string): boolean => NUM.test(t);
 
 export function tokenize(line: string): string[] {
   return line.trim().split(/\s+/).filter((t) => t.length > 0);
+}
+
+const COLOR_TOKEN = /^@([A-Za-z]+)$/;
+
+export interface ColoredTokens {
+  toks: string[]; // without the colour token
+  color?: ColorName;
+  badColor?: string; // an `@word` that is not a colour, left in `toks`
+}
+
+/* NOTE: a trailing `@name` that is one of the twelve colours is split off before
+ * anything else counts the tokens, so the numbers and labels keep their place
+ * (that is why dragging a vertex still finds its two numbers). An `@word` that
+ * is not a colour stays: in a keyword line it is just part of the label, on a
+ * line of numbers it is reported as an unknown colour. */
+export function tokenizeColored(line: string): ColoredTokens {
+  const toks = tokenize(line);
+  const last = toks.length > 1 ? toks[toks.length - 1] : undefined;
+  const m = last === undefined ? null : COLOR_TOKEN.exec(last);
+  if (m) {
+    const name = m[1].toLowerCase();
+    if (isColorName(name)) return { toks: toks.slice(0, -1), color: name };
+    return { toks, badColor: last };
+  }
+  return { toks };
 }
 
 type WithoutId<T> = T extends unknown ? Omit<T, "id"> : never;
@@ -41,6 +70,7 @@ const allNumbers = (toks: string[], from: number, count: number): boolean => {
 
 interface Gathered {
   pts: Vertex[];
+  colors: (ColorName | undefined)[]; // the `@colour` of each line, if it has one
   next: number; // first line not consumed
   error?: ParseError;
 }
@@ -54,9 +84,10 @@ function gather(
   header: number,
 ): Gathered {
   const pts: Vertex[] = [];
+  const colors: (ColorName | undefined)[] = [];
   let j = start;
   while (pts.length < n && j < lines.length) {
-    const toks = tokenize(lines[j]);
+    const { toks, color } = tokenizeColored(lines[j]);
     if (isSkippable(toks)) {
       j++;
       continue;
@@ -64,6 +95,7 @@ function gather(
     if (toks.length !== 2 || !allNumbers(toks, 0, 2)) {
       return {
         pts,
+        colors,
         next: j,
         error: {
           line: header,
@@ -72,11 +104,13 @@ function gather(
       };
     }
     pts.push(vertex(toks, 0, j));
+    colors.push(color);
     j++;
   }
   if (pts.length < n) {
     return {
       pts,
+      colors,
       next: j,
       error: {
         line: header,
@@ -84,7 +118,7 @@ function gather(
       },
     };
   }
-  return { pts, next: j };
+  return { pts, colors, next: j };
 }
 
 export function parseInput(text: string): Scene {
@@ -92,8 +126,11 @@ export function parseInput(text: string): Scene {
   const shapes: Shape[] = [];
   const errors: ParseError[] = [];
 
+  // NOTE: the colour of the line being read, put on every shape it makes
+  let lineColor: ColorName | undefined;
   const add = (s: WithoutId<Shape>) => {
-    shapes.push({ ...s, id: shapes.length } as Shape);
+    const color = s.color ?? lineColor;
+    shapes.push({ ...s, ...(color ? { color } : {}), id: shapes.length } as Shape);
   };
   const fail = (line: number, message: string) =>
     errors.push({ line, message });
@@ -101,13 +138,14 @@ export function parseInput(text: string): Scene {
   let i = 0;
   while (i < lines.length) {
     const line = i;
-    const toks = tokenize(lines[line]);
+    const { toks, color, badColor } = tokenizeColored(lines[line]);
+    lineColor = color;
     i++;
     if (isSkippable(toks)) continue;
 
     const first = toks[0];
 
-    // NOTE: keyword forms
+    // NOTE: keyword forms (an unknown `@word` at the end is part of the label)
     if (/^[A-Za-z]/.test(first)) {
       const key = first.toUpperCase();
       if (first.length !== 1 || !KEYWORDS.includes(key)) {
@@ -192,6 +230,10 @@ export function parseInput(text: string): Scene {
     }
 
     // NOTE: plain numbers
+    if (badColor !== undefined) {
+      fail(line, `Unknown colour ${badColor} (use ${COLOR_NAMES.join(", ")})`);
+      continue;
+    }
     if (!allNumbers(toks, 0, toks.length)) {
       fail(line, "Cannot read this line (expected numbers)");
       continue;
@@ -203,9 +245,9 @@ export function parseInput(text: string): Scene {
       }
       const g = gather(lines, i, Number(first), line);
       i = g.next;
-      for (const p of g.pts) {
-        add({ kind: "point", line: p.ref.line, p });
-      }
+      g.pts.forEach((p, k) => {
+        add({ kind: "point", line: p.ref.line, p, color: g.colors[k] });
+      });
       if (g.error) fail(g.error.line, g.error.message);
     } else if (toks.length === 2) {
       add({ kind: "point", line, p: vertex(toks, 0, line) });

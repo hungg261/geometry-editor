@@ -17,6 +17,7 @@ share-link idea.
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
 | **Algorithms** | 24 algorithms in seven groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Build…** | Makes a new case out of the current tab (hull, triangles, Minkowski sum, overlap, centroid, enclosing circle, rectangle, translate, rotate, scale, reflect) |
+| **Colours** | `@red` … at the end of a line, and a **Paint** tool to click shapes into a colour |
 | **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
@@ -42,6 +43,14 @@ are ignored.
 | `C cx cy r [label]` | A circle (`r` must be greater than 0) |
 | `G x1 y1 x2 y2 … xk yk` | A polygon with `k ≥ 3` vertices on one line |
 | `G n`, then `n` lines `x y` | A polygon with one vertex per line (`n ≥ 3`) |
+
+**Colours.** Any line can end with `@` and one of twelve colour names: `red orange yellow lime green teal cyan blue
+purple pink brown gray` (for example `S 0 0 4 4 @red`, `P 2 3 A @blue`, `1 2 @green`, `G 0 0 4 0 0 4 @pink`).
+On the header of an `n` or `G n` block it colours the whole block; a point line inside an `n` block can have its own.
+The colour is part of the text, so it survives dragging, Undo, **Share** and the image, and it is not written by
+**Export** (that output stays plain numbers). On a line of numbers an unknown `@word` is reported as an unknown
+colour; on a line with a keyword it stays part of the label. A label that ends in a real colour name
+(`P 1 1 sky @blue`) is now read as that colour.
 
 The keyword letter is not case sensitive. A bad line is reported as
 **Line N: …** under the box and the box turns red; the other lines are still
@@ -127,6 +136,12 @@ Adding, duplicating and deleting a tab are **Undo** steps; switching tab is not,
 **Export** can write all tabs with the number of tests `t` first (see below).
 
 ## Canvas
+
+The two buttons beside **Fit** pick the tool. **Move** is the normal one (below). With **Paint** a row of colours
+appears under the toolbar (the twelve names and **none**); click a shape to give it the chosen colour (a polygon
+or circle is hit on its outline or inside), **Alt**-click, or the **none** swatch, takes the colour away. Each click
+rewrites the `@colour` at the end of that shape's line and is one **Undo** step. A point inside an `n` block is
+coloured on its own line, a polygon from a `G n` block on its header.
 
 | Action | What it does |
 | --- | --- |

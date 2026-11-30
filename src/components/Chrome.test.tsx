@@ -153,10 +153,23 @@ describe("CornerBar", () => {
   });
 });
 
+describe("CanvasToolbar tools", () => {
+  it("Move and Paint are a radio group, the current one is checked, a click switches", () => {
+    const onTool = vi.fn();
+    render(
+      <CanvasToolbar tool="paint" canUndo={false} canRedo={false} onUndo={vi.fn()} onRedo={vi.fn()} onFit={vi.fn()} onTool={onTool} />,
+    );
+    expect(screen.getByRole("radio", { name: "Paint" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Move" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("radio", { name: "Move" }));
+    expect(onTool).toHaveBeenCalledWith("move");
+  });
+});
+
 describe("CanvasToolbar", () => {
   const setup = (canUndo: boolean, canRedo: boolean) => {
-    const fns = { onUndo: vi.fn(), onRedo: vi.fn(), onFit: vi.fn() };
-    render(<CanvasToolbar canUndo={canUndo} canRedo={canRedo} {...fns} />);
+    const fns = { onUndo: vi.fn(), onRedo: vi.fn(), onFit: vi.fn(), onTool: vi.fn() };
+    render(<CanvasToolbar tool="move" canUndo={canUndo} canRedo={canRedo} {...fns} />);
     return fns;
   };
 

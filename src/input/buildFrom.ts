@@ -108,17 +108,17 @@ function mapScene(scene: Scene, f: (p: Point) => Point, radius: (r: number) => n
   return scene.shapes.map((s): Out => {
     switch (s.kind) {
       case "point":
-        return { kind: "pt", p: f(s.p), label: s.label };
+        return { kind: "pt", p: f(s.p), label: s.label, color: s.color };
       case "segment":
-        return { kind: "seg", a: f(s.a), b: f(s.b), label: s.label };
+        return { kind: "seg", a: f(s.a), b: f(s.b), label: s.label, color: s.color };
       case "line":
-        return { kind: "ln", a: f(s.a), b: f(s.b), label: s.label };
+        return { kind: "ln", a: f(s.a), b: f(s.b), label: s.label, color: s.color };
       case "ray":
-        return { kind: "ry", a: f(s.a), b: f(s.b), label: s.label };
+        return { kind: "ry", a: f(s.a), b: f(s.b), label: s.label, color: s.color };
       case "circle":
-        return { kind: "circ", c: f(s.c), r: radius(s.r), label: s.label };
+        return { kind: "circ", c: f(s.c), r: radius(s.r), label: s.label, color: s.color };
       case "polygon":
-        return { kind: "polygon-out", pts: s.pts.map(f) };
+        return { kind: "polygon-out", pts: s.pts.map(f), color: s.color };
     }
   });
 }

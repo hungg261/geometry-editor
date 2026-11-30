@@ -1,4 +1,5 @@
 import { Point, Scene, Shape } from "../types";
+import { ColorName } from "../state/colors";
 import { formatNumber } from "../input/serializeInput";
 import { convexHull, signedArea2 } from "./convexHull";
 import { triangulate } from "./triangulate";
@@ -17,10 +18,10 @@ import { triangulate } from "./triangulate";
 export type Out =
   | Shape
   | { kind: "points"; pts: Point[] }
-  | { kind: "polygon-out"; pts: Point[] }
-  | { kind: "pt"; p: Point; label?: string }
-  | { kind: "seg" | "ln" | "ry"; a: Point; b: Point; label?: string }
-  | { kind: "circ"; c: Point; r: number; label?: string };
+  | { kind: "polygon-out"; pts: Point[]; color?: ColorName }
+  | { kind: "pt"; p: Point; label?: string; color?: ColorName }
+  | { kind: "seg" | "ln" | "ry"; a: Point; b: Point; label?: string; color?: ColorName }
+  | { kind: "circ"; c: Point; r: number; label?: string; color?: ColorName };
 
 const f = (v: number) => formatNumber(v, 6);
 const xy = (p: Point) => `${f(p.x)} ${f(p.y)}`;
@@ -29,6 +30,7 @@ const tail = (label?: string) => (label ? ` ${label}` : "");
 export function write(items: Out[]): string {
   const lines: string[] = [];
   for (const it of items) {
+    const before = lines.length;
     switch (it.kind) {
       case "points":
         for (const p of it.pts) lines.push(xy(p));
@@ -70,6 +72,8 @@ export function write(items: Out[]): string {
         lines.push(`G ${it.pts.map(xy).join(" ")}`);
         break;
     }
+    // NOTE: the colour goes back at the end of the one line the shape made
+    if ("color" in it && it.color && lines.length === before + 1) lines[before] += ` @${it.color}`;
   }
   return lines.join("\n");
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PALETTES, blend, drawScene, renderScene } from "./render";
+import { colorHex } from "../state/colors";
 import { SvgRenderer } from "./renderer";
 import { parseInput } from "../input/parseInput";
 import { DEFAULT_SETTINGS } from "../state/settings";
@@ -143,5 +144,38 @@ describe("faded tabs (ghosts)", () => {
     expect(out.indexOf(blend("#e5484d", "#f5f5f5", 0.45))).toBeLessThan(
       out.indexOf(PALETTES_SHAPE),
     );
+  });
+});
+
+describe("shape colours", () => {
+  const svg = (text: string, theme: "light" | "dark" = "light", ghosts: { scene: ReturnType<typeof parseInput>; color: string }[] = []) => {
+    const r = new SvgRenderer(400, 300, 12);
+    renderScene(r, 400, 300, DEFAULT_VIEWPORT, parseInput(text), {
+      settings: { ...DEFAULT_SETTINGS, theme, showGrid: false, showAxes: false },
+      ghosts,
+    });
+    return r.finish();
+  };
+  it("a coloured shape and its vertices use the colour, a plain one the default", () => {
+    const out = svg("S 0 0 4 4 @red");
+    expect(out).toContain(colorHex("red", "light"));
+    expect(out).not.toContain(PALETTES.light.shape);
+    expect(svg("S 0 0 4 4")).toContain(PALETTES.light.shape);
+  });
+  it("a coloured point has a coloured dot", () => {
+    const out = svg("1 1 @green");
+    expect(out).toContain(colorHex("green", "light"));
+    expect(out).not.toContain(PALETTES.light.point);
+  });
+  it("the shade follows the theme", () => {
+    expect(svg("1 1 @green", "dark")).toContain(colorHex("green", "dark"));
+    expect(svg("1 1 @green", "dark")).not.toContain(colorHex("green", "light"));
+  });
+  it("a polygon is filled with a faint version of its colour", () => {
+    expect(svg("G 0 0 4 0 0 4 @blue")).toContain("rgba(5,80,174,0.22)");
+  });
+  it("a faded tab ignores its own colours", () => {
+    const out = svg("", "light", [{ scene: parseInput("S 0 0 4 4 @red"), color: "#0090ff" }]);
+    expect(out).not.toContain(colorHex("red", "light"));
   });
 });
