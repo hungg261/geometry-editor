@@ -107,4 +107,16 @@ export const algoInfo: Record<AlgoId, string> = {
     "The overlap of the first two polygons, which must both be convex, as the " +
     "intersection of all their edge half-planes. The result may also be a single " +
     "point, a segment, or empty; whole numbers are decided exactly.",
+  delaunay:
+    "The Delaunay triangulation of the points (the point shapes): triangles such " +
+    "that no point lies inside the circle through the corners of any triangle. " +
+    "Built by adding the points in order and flipping edges that break that rule; " +
+    "whole numbers are decided exactly with big integers, so points on one circle " +
+    "are never a problem. Points on one line make no triangles. Limited to 2000 " +
+    "points.",
+  voronoi:
+    "The Voronoi diagram of the points: every point owns the part of the plane " +
+    "that is closer to it than to any other point, and the green edges are the " +
+    "borders. The vertices are the circumcentres of the Delaunay triangles. Edges " +
+    "that go on for ever are dashed and cut at a frame. Limited to 2000 points.",
 };

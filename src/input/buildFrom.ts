@@ -11,6 +11,8 @@ import { minEnclosingCircle } from "../algorithms/enclosingCircle";
 import { minAreaRectangle } from "../algorithms/calipers";
 import { polygonsOf } from "../algorithms/sceneQuery";
 import { Out, write } from "../algorithms/transform";
+import { MAX_DELAUNAY_POINTS, delaunay, delaunayEdges, voronoi } from "../algorithms/delaunay";
+import { pointsOf } from "../algorithms/sceneQuery";
 
 /* NOTE: <<- Summary ->>
  * "Build from…": make new input out of the current tab. Each transformation
@@ -28,6 +30,8 @@ export type BuildId =
   | "centroid"
   | "enclosing"
   | "minrect"
+  | "delaunay"
+  | "voronoi"
   | "translate"
   | "rotate"
   | "scale"
@@ -57,6 +61,8 @@ export const BUILDS: BuildInfo[] = [
   { id: "centroid", name: "Centroid → point", hint: "The centre of mass of the first polygon." },
   { id: "enclosing", name: "Smallest enclosing circle → circle", hint: "The smallest circle around every vertex in this tab." },
   { id: "minrect", name: "Minimum-area rectangle → polygon", hint: "The smallest enclosing rectangle of every vertex (it may be turned)." },
+  { id: "delaunay", name: "Delaunay triangulation → segments", hint: "Every edge of the Delaunay triangulation of the points, one segment each." },
+  { id: "voronoi", name: "Voronoi diagram → segments", hint: "Every edge of the Voronoi diagram of the points, one segment each; edges that go on for ever are cut at a frame." },
   {
     id: "translate",
     name: "Translate",
@@ -88,7 +94,7 @@ export type BuildResult =
   | { ok: true; text: string; notes: string[] }
   | { ok: false; error: string };
 
-export const MAX_BUILD_SHAPES = 5000;
+export const MAX_BUILD_SHAPES = 10000;
 
 const fail = (error: string): BuildResult => ({ ok: false, error });
 const fmt = (v: number) => formatNumber(v, 6);
@@ -201,6 +207,24 @@ export function build(id: BuildId, scene: Scene, params: Record<string, number> 
       const r = minAreaRectangle(vertices(scene));
       if (!r || r.corners.length < 4) return fail("The vertices are on one line: the rectangle is flat.");
       return done([{ kind: "polygon-out", pts: r.corners }], [`area ${fmt(r.area)}`]);
+    }
+    case "delaunay":
+    case "voronoi": {
+      const pts = pointsOf(scene);
+      if (pts.length < (id === "delaunay" ? 3 : 2)) return fail(`Needs at least ${id === "delaunay" ? 3 : 2} points.`);
+      if (pts.length > MAX_DELAUNAY_POINTS) return fail(`Too many points (the limit is ${MAX_DELAUNAY_POINTS}).`);
+      if (id === "delaunay") {
+        const edges = delaunayEdges(delaunay(pts));
+        if (edges.length === 0) return fail("The points are on one line: no triangles.");
+        return done(edges.map(([a, b]): Out => ({ kind: "seg", a, b })), [`${edges.length} edges`]);
+      }
+      const vd = voronoi(pts);
+      if (vd.edges.length === 0) return fail("Needs at least 2 different points.");
+      const open = vd.edges.filter((e) => e.infinite).length;
+      return done(
+        vd.edges.map((e): Out => ({ kind: "seg", a: e.a, b: e.b })),
+        [`${vd.edges.length} edges`, ...(open > 0 ? [`${open} unbounded edges cut at a frame`] : [])],
+      );
     }
     case "translate": {
       const { dx, dy } = params;

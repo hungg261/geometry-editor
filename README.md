@@ -15,7 +15,7 @@ share-link idea.
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
-| **Algorithms** | 22 algorithms in six groups, with search; an algorithm that would show nothing is struck through and says why |
+| **Algorithms** | 24 algorithms in seven groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Build…** | Makes a new case out of the current tab (hull, triangles, Minkowski sum, overlap, centroid, enclosing circle, rectangle, translate, rotate, scale, reflect) |
 | **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes and whole drags |
@@ -96,6 +96,8 @@ transformation made, except for the moves, which carry every shape.
 | **Centroid → point** | The centre of mass of the first polygon |
 | **Smallest enclosing circle → circle** | The circle around every vertex |
 | **Minimum-area rectangle → polygon** | The smallest enclosing rectangle of every vertex |
+| **Delaunay triangulation → segments** | Every Delaunay edge of the points, one segment each |
+| **Voronoi diagram → segments** | Every Voronoi edge of the points, one segment each (edges that go on for ever are cut at a frame) |
 | **Translate** | Every shape moved by **dx**, **dy** |
 | **Rotate about the origin** | Every shape turned counter-clockwise by **Degrees**; multiples of 90 stay exact |
 | **Scale from the origin** | Every coordinate and radius times **Factor** (not 0; a negative factor also turns the picture over) |
@@ -103,7 +105,7 @@ transformation made, except for the moves, which carry every shape.
 
 Labels of points, segments, lines, rays and circles are kept by the moves. The text is written again in keyword
 form, so comments and blank lines are not carried over. A tab with errors, or an empty one, cannot be used (the
-reason is shown), and a result of more than 5000 shapes is refused.
+reason is shown), and a result of more than 10000 shapes is refused.
 
 ## Tabs
 
@@ -201,6 +203,8 @@ shown open (without changing its remembered state).
 | Half-planes & clipping | Half-plane intersection | lines (`L`) | The region on the **left** of every `L a b` (going from `a` to `b`), filled green; title `k=…` with its vertices and area. A region with no end is drawn up to a frame and called `unbounded`; one that is a point or a segment is told from an empty one (up to about 60 lines). Decided with exact integers for whole numbers |
 | | Cut polygon by a line | the first polygon (convex), the first line | The left part in green and the right part in grey, with both areas; title `left \| right` |
 | | Convex polygon intersection | the first two polygons (convex) | The overlap, filled green; title `k vertices`, or `point` / `segment` / `empty` |
+| Delaunay & Voronoi | Delaunay triangulation | points | Every edge of the triangulation in purple (no point lies inside the circle of any triangle); title `T=k`, with the edge count and the points on the hull. Built by adding points in order and flipping edges, exact for whole numbers, so points on one circle are fine. Points on one line make no triangles. Limited to 2000 points |
+| | Voronoi diagram | points | Every border between the cells in green, the vertices (circumcentres of the triangles) dotted; edges that go on for ever are dashed and cut at a frame; title `k cells`. Limited to 2000 points |
 
 **Plain points work as a polygon.** *Polygon area* and the whole *Polygon checks*
 group (except *Minkowski sum*) use the polygons of the input, and when there is
@@ -246,6 +250,8 @@ numbers) count as segments; lines and rays are drawn but not used.
 | No line (`L`) | Half-plane intersection |
 | No polygon, no line, or the first polygon is not convex | Cut polygon by a line |
 | Fewer than 2 polygons, or the first two are not convex | Convex polygon intersection |
+| Fewer than 3 points | Delaunay triangulation |
+| Fewer than 2 points | Voronoi diagram |
 
 An algorithm that is already on stays on (struck through) and can be switched
 off; it wakes up again when the input fits. Segment intersections tries every

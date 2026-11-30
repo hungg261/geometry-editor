@@ -10,6 +10,7 @@ import { minkowskiSum } from "./minkowski";
 import { diameter, minAreaRectangle, width } from "./calipers";
 import { inCircle, minEnclosingCircle } from "./enclosingCircle";
 import { cutConvex, edgesOf, halfPlaneIntersection } from "./halfPlanes";
+import { MAX_DELAUNAY_POINTS, delaunay, delaunayEdges, voronoi } from "./delaunay";
 import { circleCircle, circleLine, commonTangents, tangentsFromPoint } from "./circleOps";
 import {
   counterClockwise,
@@ -63,8 +64,10 @@ export type AlgoId =
   | "commonTangents"
   | "halfPlanes"
   | "cutPolygon"
-  | "convexIntersection";
-export type GroupId = "hulls" | "pairs" | "polygon" | "calipers" | "circles" | "clipping";
+  | "convexIntersection"
+  | "delaunay"
+  | "voronoi";
+export type GroupId = "hulls" | "pairs" | "polygon" | "calipers" | "circles" | "clipping" | "delaunay";
 
 export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "hulls", name: "Hulls & polygons" },
@@ -73,6 +76,7 @@ export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "calipers", name: "Rotating calipers" },
   { id: "circles", name: "Circles" },
   { id: "clipping", name: "Half-planes & clipping" },
+  { id: "delaunay", name: "Delaunay & Voronoi" },
 ];
 
 export interface AlgoOptions {
@@ -811,6 +815,71 @@ export const ALGOS: AlgoEntry[] = [
         lines.push(`they touch at ${pt(r.pts[0])}`);
       } else lines.push("they do not meet");
       return { overlay, title, lines };
+    },
+  },
+  {
+    id: "delaunay",
+    group: "delaunay",
+    name: "Delaunay triangulation",
+    keywords: ["delaunay", "triangulation", "triangles", "empty", "circle", "mesh", "points"],
+    gate: (s) => (pointsOf(s).length < 3 ? "Needs at least 3 points" : undefined),
+    run: (scene) => {
+      const pts = pointsOf(scene);
+      if (pts.length > MAX_DELAUNAY_POINTS) {
+        return {
+          overlay: emptyOverlay(),
+          title: "too many",
+          lines: [`${pts.length} points; the limit is ${MAX_DELAUNAY_POINTS}`],
+        };
+      }
+      const dt = delaunay(pts);
+      const overlay = emptyOverlay();
+      const edges = delaunayEdges(dt);
+      for (const [a, b] of edges) overlay.segments.push({ a, b, color: "accent" });
+      if (dt.tris.length === 0) {
+        return { overlay, title: "no triangles", lines: ["all the points are on one line"] };
+      }
+      const hull = convexHull(dt.pts, true).length;
+      return {
+        overlay,
+        title: `T=${dt.tris.length}`,
+        lines: [
+          `${dt.tris.length} triangles, ${edges.length} edges`,
+          `${hull} points on the hull`,
+          "no point is inside the circle of any triangle",
+        ],
+      };
+    },
+  },
+  {
+    id: "voronoi",
+    group: "delaunay",
+    name: "Voronoi diagram",
+    keywords: ["voronoi", "cells", "nearest", "region", "dual", "delaunay", "bisector", "points"],
+    gate: (s) => (pointsOf(s).length < 2 ? "Needs at least 2 points" : undefined),
+    run: (scene) => {
+      const pts = pointsOf(scene);
+      if (pts.length > MAX_DELAUNAY_POINTS) {
+        return {
+          overlay: emptyOverlay(),
+          title: "too many",
+          lines: [`${pts.length} points; the limit is ${MAX_DELAUNAY_POINTS}`],
+        };
+      }
+      const vd = voronoi(pts);
+      const overlay = emptyOverlay();
+      let open = 0;
+      for (const e of vd.edges) {
+        if (e.infinite) open++;
+        overlay.segments.push({ a: e.a, b: e.b, color: "good", dashed: e.infinite });
+      }
+      for (const v of vd.vertices) overlay.points.push({ p: v, color: "good", bare: true, label: "·" });
+      const lines = [
+        `${vd.sites.length} cells`,
+        `${vd.edges.length - open} finite edges, ${open} unbounded (dashed, cut at a frame)`,
+        `${vd.vertices.length} vertices`,
+      ];
+      return { overlay, title: `${vd.sites.length} cells`, lines };
     },
   },
 ];
