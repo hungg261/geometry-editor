@@ -53,3 +53,9 @@ export function countFor(scene: Scene, format: ExportFormat): number {
   const kind = format === "points" ? "point" : format === "segments" ? "segment" : "polygon";
   return scene.shapes.filter((s) => s.kind === kind).length;
 }
+
+/* NOTE: several tabs as one input: the number of tests t on the first line,
+ * then every test written in the same format, one after the other */
+export function exportTabs(scenes: Scene[], format: ExportFormat, decimals = 6): string {
+  return [String(scenes.length), ...scenes.map((sc) => exportScene(sc, format, decimals))].join("\n");
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { drawScene } from "./render";
+import { PALETTES, blend, drawScene, renderScene } from "./render";
+import { SvgRenderer } from "./renderer";
 import { parseInput } from "../input/parseInput";
 import { DEFAULT_SETTINGS } from "../state/settings";
 import { DEFAULT_VIEWPORT } from "./viewport";
@@ -20,6 +21,8 @@ function recorder() {
   ) as unknown as CanvasRenderingContext2D;
   return { ctx, calls, count: (n: string) => calls.filter((c) => c.name === n).length };
 }
+
+const PALETTES_SHAPE = PALETTES.light.shape;
 
 const draw = (text: string, overlay = undefined as ReturnType<typeof emptyOverlay> | undefined) => {
   const r = recorder();
@@ -100,5 +103,45 @@ describe("drawScene", () => {
         }),
       ).not.toThrow();
     }
+  });
+});
+
+describe("blend", () => {
+  it("t = 0 gives the background, t = 1 the colour, half is between", () => {
+    expect(blend("#ff0000", "#000000", 0)).toBe("#000000");
+    expect(blend("#ff0000", "#000000", 1)).toBe("#ff0000");
+    expect(blend("#ff0000", "#000000", 0.5)).toBe("#800000");
+  });
+});
+
+describe("faded tabs (ghosts)", () => {
+  const svg = (ghosts: { scene: ReturnType<typeof parseInput>; color: string }[], text = "") => {
+    const r = new SvgRenderer(400, 300, 12);
+    renderScene(r, 400, 300, DEFAULT_VIEWPORT, parseInput(text), {
+      settings: { ...DEFAULT_SETTINGS, showGrid: false, showAxes: false },
+      ghosts,
+    });
+    return r.finish();
+  };
+
+  it("are drawn in their own colour, blended into the background", () => {
+    const out = svg([{ scene: parseInput("S 0 0 2 2"), color: "#e5484d" }]);
+    expect(out).toContain(blend("#e5484d", "#f5f5f5", 0.45));
+  });
+
+  it("have no labels or coordinates, however the settings are", () => {
+    const out = svg([{ scene: parseInput("P 1 1 secret"), color: "#0090ff" }]);
+    expect(out).not.toContain("secret");
+  });
+
+  it("draw nothing extra for an empty tab", () => {
+    expect(svg([{ scene: parseInput(""), color: "#0090ff" }])).toBe(svg([]));
+  });
+
+  it("are painted before the active tab, so the active one is on top", () => {
+    const out = svg([{ scene: parseInput("S 0 0 2 2"), color: "#e5484d" }], "S 0 0 1 1");
+    expect(out.indexOf(blend("#e5484d", "#f5f5f5", 0.45))).toBeLessThan(
+      out.indexOf(PALETTES_SHAPE),
+    );
   });
 });

@@ -32,3 +32,20 @@ export function hitVertex(
   });
   return best;
 }
+
+/* NOTE: the first other tab that has a vertex under the cursor; clicking it
+ * only activates that tab */
+export function hitGhost(
+  ghosts: { id: number; scene: Scene }[],
+  vp: Viewport,
+  w: number,
+  h: number,
+  sx: number,
+  sy: number,
+  radiusPx = 10,
+): number | null {
+  for (let i = ghosts.length - 1; i >= 0; i--) {
+    if (hitVertex(ghosts[i].scene, vp, w, h, sx, sy, radiusPx)) return ghosts[i].id;
+  }
+  return null;
+}

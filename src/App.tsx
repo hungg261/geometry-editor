@@ -17,6 +17,7 @@ import ImportScreen from "./components/ImportScreen";
 import InitMenu from "./components/InitMenu";
 import InputPanel from "./components/InputPanel";
 import SettingsPanel, { SettingsTab } from "./components/SettingsPanel";
+import TabBar from "./components/TabBar";
 import ShareScreen from "./components/ShareScreen";
 import { DEFAULT_TEXT } from "./components/examples";
 import { BTN_OUTLINE } from "./components/styles";
@@ -39,8 +40,18 @@ import {
   extractCode,
   getShared,
 } from "./state/shareState";
-import { TextDoc } from "./state/textDoc";
-import { Point, SrcRef } from "./types";
+import { WorkspaceDoc } from "./state/workspaceDoc";
+import {
+  Workspace,
+  activeIndex,
+  activeTab,
+  addTab,
+  duplicateTab,
+  makeWorkspace,
+  removeTab,
+  texts,
+} from "./state/workspace";
+import { Point, Scene, SrcRef } from "./types";
 
 type Modal = "share" | "import" | "export" | "image" | null;
 
@@ -49,7 +60,11 @@ const COLUMN =
 
 function App() {
   const [initial] = useState(getShared);
-  const [text, setText] = useState(initial?.text ?? DEFAULT_TEXT);
+  const [ws, setWs] = useState<Workspace>(() =>
+    makeWorkspace(initial?.tabs ?? [initial?.text ?? DEFAULT_TEXT], initial?.active ?? 0),
+  );
+  // NOTE: tabs left out of the picture (the eye); the active tab is always drawn
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
   const [settings, setSettings] = useState<Settings>(
     () => initial?.settings ?? loadSettings(),
   );
@@ -71,14 +86,46 @@ function App() {
   // are saved only once the user changes something
   const linkSettings = useRef<Settings | undefined>(initial?.settings);
 
-  const doc = useRef<TextDoc>();
-  if (!doc.current) doc.current = new TextDoc(initial?.text ?? DEFAULT_TEXT, setText);
+  const doc = useRef<WorkspaceDoc>();
+  if (!doc.current) doc.current = new WorkspaceDoc(ws, setWs);
   const d = doc.current;
+  const text = activeTab(ws).text;
 
   // NOTE: re-render when the history changes (the Undo / Redo buttons)
   useSyncExternalStore(subscribeHistory, getHistoryVersion);
 
-  const scene = useMemo(() => parseInput(text), [text]);
+  // NOTE: every tab is parsed once per distinct text, so typing in one tab does
+  // not re-parse the others
+  const cache = useRef(new Map<string, Scene>());
+  const sceneOf = (t: string): Scene => {
+    let sc = cache.current.get(t);
+    if (!sc) {
+      sc = parseInput(t);
+      cache.current.set(t, sc);
+    }
+    return sc;
+  };
+  const scene = useMemo(() => sceneOf(text), [text]);
+  const allTexts = texts(ws);
+  const otherKey = ws.tabs
+    .filter((t) => t.id !== ws.active && !hidden.has(t.id))
+    .map((t) => `${t.id}:${t.text.length}:${t.text}`)
+    .join("\u0000");
+  const others = useMemo(
+    () => {
+      const keep = new Set<string>([text]);
+      const list = ws.tabs
+        .filter((t) => t.id !== ws.active && !hidden.has(t.id))
+        .map((t) => {
+          keep.add(t.text);
+          return { id: t.id, scene: sceneOf(t.text) };
+        });
+      for (const k of [...cache.current.keys()]) if (!keep.has(k) && cache.current.size > 100) cache.current.delete(k);
+      return list;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [otherKey, text],
+  );
   const run = useMemo(
     () => runAlgos(scene, algoOn, algoOptions),
     [scene, algoOn, algoOptions],
@@ -92,7 +139,8 @@ function App() {
   // NOTE: an opened link or import replaces the input as one undo step
   const applyData = useCallback(
     (data: ShareData) => {
-      d.set(data.text);
+      if (data.tabs) d.replace(makeWorkspace(data.tabs, data.active));
+      else d.set(data.text);
       if (data.settings) {
         linkSettings.current = data.settings;
         setSettings(data.settings);
@@ -149,7 +197,25 @@ function App() {
 
   const close = useCallback(() => setModal(null), []);
   const getShareData = (parts: ShareParts): ShareData =>
-    buildShareData({ text: d.text, viewport, settings, algoOn, algoOptions }, parts);
+    buildShareData(
+      {
+        text: d.text,
+        tabs: texts(d.workspace),
+        active: activeIndex(d.workspace),
+        viewport,
+        settings,
+        algoOn,
+        algoOptions,
+      },
+      parts,
+    );
+
+  const toggleHidden = (id: number) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   const openImage = (format: ImageFormat) => {
     setImageFormat(format);
@@ -163,6 +229,16 @@ function App() {
         <div className="flex items-start space-x-3">
           <InitMenu onExample={(t) => d.set(t)} />
         </div>
+        <TabBar
+          tabs={ws.tabs}
+          active={ws.active}
+          hidden={hidden}
+          onSelect={(id) => d.select(id)}
+          onAdd={() => d.replace(addTab(d.workspace))}
+          onDuplicate={(id) => d.replace(duplicateTab(d.workspace, id))}
+          onRemove={(id) => d.replace(removeTab(d.workspace, id))}
+          onToggleHidden={toggleHidden}
+        />
         <InputPanel
           text={text}
           errors={scene.errors}
@@ -184,6 +260,8 @@ function App() {
           <GeoCanvas
             ref={canvas}
             scene={scene}
+            others={others}
+            onActivate={(id) => d.select(id)}
             viewport={viewport}
             onViewport={setViewport}
             settings={settings}
@@ -247,10 +325,17 @@ function App() {
 
       {modal === "share" && <ShareScreen getData={getShareData} onClose={close} />}
       {modal === "import" && <ImportScreen onImport={applyData} onClose={close} />}
-      {modal === "export" && <ExportScreen scene={scene} onClose={close} />}
+      {modal === "export" && (
+        <ExportScreen
+          scene={scene}
+          scenes={allTexts.map(sceneOf)}
+          onClose={close}
+        />
+      )}
       {modal === "image" && (
         <ImageScreen
           scene={scene}
+          others={others}
           viewport={viewport}
           size={canvas.current?.size() ?? { w: 0, h: 0 }}
           settings={settings}

@@ -231,3 +231,41 @@ describe("buildShareData", () => {
     expect(d.algos).toBeUndefined();
   });
 });
+
+describe("tabs in a share link", () => {
+  it("round-trips several tabs and the active one", async () => {
+    const data: ShareData = { text: "b", tabs: ["a", "b", "c"], active: 1 };
+    expect(await decodeShare(await encodeShare(data))).toEqual(data);
+  });
+
+  it("text always follows the active tab", () => {
+    const d = sanitizeShare({ text: "wrong", tabs: ["a", "b"], active: 1 })!;
+    expect(d.text).toBe("b");
+  });
+
+  it("a link without tabs is a single tab", () => {
+    const d = sanitizeShare({ text: "1 1" })!;
+    expect(d.tabs).toBeUndefined();
+  });
+
+  it("bad tabs are ignored: one tab, not strings, too many, too big", () => {
+    expect(sanitizeShare({ text: "x", tabs: ["a"] })!.tabs).toBeUndefined();
+    expect(sanitizeShare({ text: "x", tabs: ["a", 2] })!.tabs).toBeUndefined();
+    expect(sanitizeShare({ text: "x", tabs: Array(51).fill("a") })!.tabs).toBeUndefined();
+    expect(sanitizeShare({ text: "x", tabs: ["a", "b".repeat(MAX_TEXT)] })!.tabs).toBeUndefined();
+  });
+
+  it("active is clamped into range", () => {
+    expect(sanitizeShare({ text: "x", tabs: ["a", "b"], active: 99 })!.active).toBe(1);
+    expect(sanitizeShare({ text: "x", tabs: ["a", "b"], active: -5 })!.active).toBe(0);
+    expect(sanitizeShare({ text: "x", tabs: ["a", "b"], active: "z" })!.active).toBe(0);
+  });
+
+  it("buildShareData adds tabs only when there are two or more", () => {
+    const base = { viewport: { cx: 0, cy: 0, scale: 10 }, settings: DEFAULT_SETTINGS, algoOn: ALL_OFF, algoOptions: DEFAULT_ALGO_OPTIONS };
+    expect(buildShareData({ ...base, text: "a", tabs: ["a"] }, NO_PARTS).tabs).toBeUndefined();
+    const d = buildShareData({ ...base, text: "b", tabs: ["a", "b"], active: 1 }, NO_PARTS);
+    expect(d.tabs).toEqual(["a", "b"]);
+    expect(d.active).toBe(1);
+  });
+});

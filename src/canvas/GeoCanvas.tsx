@@ -8,8 +8,9 @@ import {
 import { Overlay, Point, Scene, SrcRef } from "../types";
 import { Settings } from "../state/settings";
 import { sceneBBox, shapeVertices } from "../geometry/shapes";
-import { VertexHit, hitVertex } from "./hitTest";
+import { VertexHit, hitGhost, hitVertex } from "./hitTest";
 import { drawScene } from "./render";
+import { tabColor } from "../state/tabColors";
 import {
   Viewport,
   fitBBox,
@@ -30,8 +31,15 @@ export interface GeoCanvasHandle {
   size: () => { w: number; h: number };
 }
 
-interface Props {
+export interface OtherTab {
+  id: number;
   scene: Scene;
+}
+
+interface Props {
+  scene: Scene; // the active tab
+  others?: OtherTab[]; // the other tabs that are shown, faded
+  onActivate?: (id: number) => void; // a click on a vertex of another tab
   viewport: Viewport;
   onViewport: (vp: Viewport) => void;
   settings: Settings;
@@ -51,6 +59,8 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
   handle,
 ) {
   const { scene, viewport, onViewport, settings, overlay } = props;
+  const others = props.others;
+  const [overOther, setOverOther] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -75,9 +85,18 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     return () => ro.disconnect();
   }, []);
 
+  // NOTE: the extent of every shown tab, as one scene
+  const extent = (): Scene => ({
+    shapes: [
+      ...live.current.scene.shapes,
+      ...(live.current.others ?? []).flatMap((o) => o.scene.shapes),
+    ],
+    errors: [],
+  });
+
   const fit = () => {
-    const { scene: sc, size: sz, onViewport: set } = live.current;
-    set(fitBBox(sceneBBox(sc), sz.w, sz.h));
+    const { size: sz, onViewport: set } = live.current;
+    set(fitBBox(sceneBBox(extent()), sz.w, sz.h));
   };
 
   useImperativeHandle(handle, () => ({
@@ -94,7 +113,7 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     const has = scene.shapes.length > 0;
     if (!fitted.current || (has && !hadShapes.current)) {
       fitted.current = true;
-      onViewport(fitBBox(sceneBBox(scene), size.w, size.h));
+      onViewport(fitBBox(sceneBBox(extent()), size.w, size.h));
     }
     hadShapes.current = has;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -128,9 +147,10 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     drawScene(ctx, size.w, size.h, viewport, scene, {
       settings,
       overlay,
+      ghosts: (others ?? []).map((o) => ({ scene: o.scene, color: tabColor(o.id) })),
       hover: dragging ? null : hover,
     });
-  }, [scene, viewport, settings, overlay, hover, dragging, size]);
+  }, [scene, others, viewport, settings, overlay, hover, dragging, size]);
 
   const localPoint = (e: React.PointerEvent): Point => {
     const r = canvasRef.current!.getBoundingClientRect();
@@ -142,6 +162,15 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     const { scene: sc, viewport: vp, size: sz } = live.current;
     const s = localPoint(e);
     const hit = hitVertex(sc, vp, sz.w, sz.h, s.x, s.y);
+    if (!hit) {
+      // NOTE: a vertex of another tab: just switch to that tab, no drag
+      const o = live.current.others ?? [];
+      const other = hitGhost(o, vp, sz.w, sz.h, s.x, s.y);
+      if (other !== null) {
+        live.current.onActivate?.(other);
+        return;
+      }
+    }
     canvasRef.current!.setPointerCapture(e.pointerId);
     setDragging(true);
     if (hit) {
@@ -161,6 +190,9 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
       const hit = hitVertex(sc, vp, sz.w, sz.h, s.x, s.y);
       setHover((prev) =>
         prev?.shape === hit?.shape && prev?.vertex === hit?.vertex ? prev : hit,
+      );
+      setOverOther(
+        !hit && hitGhost(live.current.others ?? [], vp, sz.w, sz.h, s.x, s.y) !== null,
       );
       return;
     }
@@ -188,7 +220,9 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     ? "grabbing"
     : hover
       ? "move"
-      : "grab";
+      : overOther
+        ? "pointer"
+        : "grab";
 
   return (
     <div ref={wrapRef} className="relative h-full w-full overflow-hidden">

@@ -1,22 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TextDoc } from "./textDoc";
+import { WorkspaceDoc } from "./workspaceDoc";
+import { activeTab, makeWorkspace, addTab, removeTab, duplicateTab, texts } from "./workspace";
 import { resetHistory } from "./history";
 
 let seen: string[];
-let doc: TextDoc;
+let doc: WorkspaceDoc;
 
 beforeEach(() => {
   vi.useFakeTimers();
   resetHistory();
   seen = [];
-  doc = new TextDoc("a", (t) => seen.push(t), 600);
+  doc = new WorkspaceDoc(makeWorkspace(["a"]), (ws) => seen.push(activeTab(ws).text), 600);
 });
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("TextDoc typing", () => {
+describe("WorkspaceDoc typing", () => {
   it("groups quick edits into one undo step", () => {
     doc.edit("ab");
     doc.edit("abc");
@@ -66,7 +67,7 @@ describe("TextDoc typing", () => {
   });
 });
 
-describe("TextDoc set / reset", () => {
+describe("WorkspaceDoc set / reset", () => {
   it("set is its own step even right after typing", () => {
     doc.edit("ab");
     doc.set("zzz");
@@ -77,14 +78,14 @@ describe("TextDoc set / reset", () => {
   });
 
   it("reset sets the text without recording a step", () => {
-    doc.reset("fresh");
+    doc.reset(makeWorkspace(["fresh"]));
     expect(doc.text).toBe("fresh");
     expect(doc.pending).toBe(false);
     expect(doc.canUndo).toBe(false);
   });
 });
 
-describe("TextDoc dragging", () => {
+describe("WorkspaceDoc dragging", () => {
   it("a whole drag is one undo step", () => {
     doc.dragStart();
     doc.dragMove("b");
@@ -120,5 +121,63 @@ describe("TextDoc dragging", () => {
   it("ignores dragMove without dragStart", () => {
     doc.dragMove("zzz");
     expect(doc.text).toBe("a");
+  });
+});
+
+describe("WorkspaceDoc tabs", () => {
+  it("adding a tab is one undoable step that also restores the active tab", () => {
+    doc.replace(addTab(doc.workspace, "second"));
+    expect(texts(doc.workspace)).toEqual(["a", "second"]);
+    expect(doc.text).toBe("second");
+    doc.undo();
+    expect(texts(doc.workspace)).toEqual(["a"]);
+    expect(doc.text).toBe("a");
+    doc.redo();
+    expect(texts(doc.workspace)).toEqual(["a", "second"]);
+    expect(doc.text).toBe("second");
+  });
+
+  it("selecting a tab is not an undo step", () => {
+    doc.replace(addTab(doc.workspace, "b"));
+    const first = doc.workspace.tabs[0].id;
+    const before = doc.canUndo;
+    doc.select(first);
+    expect(doc.text).toBe("a");
+    doc.undo(); // undoes the add, not the switch
+    expect(texts(doc.workspace)).toEqual(["a"]);
+    expect(before).toBe(true);
+  });
+
+  it("an edit in the second tab is undone in that tab even after switching away", () => {
+    doc.replace(addTab(doc.workspace, "b"));
+    const [t1, t2] = doc.workspace.tabs.map((t) => t.id);
+    doc.edit("b2");
+    doc.select(t1);
+    doc.undo(); // the edit of tab 2
+    expect(texts(doc.workspace)).toEqual(["a", "b"]);
+    expect(doc.workspace.active).toBe(t2);
+  });
+
+  it("deleting a tab is undoable", () => {
+    doc.replace(addTab(doc.workspace, "b"));
+    doc.replace(removeTab(doc.workspace, doc.workspace.active));
+    expect(texts(doc.workspace)).toEqual(["a"]);
+    doc.undo();
+    expect(texts(doc.workspace)).toEqual(["a", "b"]);
+  });
+
+  it("typing and dragging only touch the active tab", () => {
+    doc.replace(addTab(doc.workspace, "b"));
+    doc.dragStart();
+    doc.dragMove("b!");
+    doc.dragEnd();
+    expect(texts(doc.workspace)).toEqual(["a", "b!"]);
+    doc.undo();
+    expect(texts(doc.workspace)).toEqual(["a", "b"]);
+  });
+
+  it("duplicate copies the text right after the source", () => {
+    doc.replace(duplicateTab(doc.workspace, doc.workspace.active));
+    expect(texts(doc.workspace)).toEqual(["a", "a"]);
   });
 });
