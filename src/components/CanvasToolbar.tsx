@@ -1,4 +1,5 @@
 import { ICON_BTN, TEXT_BTN } from "./styles";
+import { ZOOM_STEP } from "../state/shortcuts";
 import { TOOLS, Tool } from "../canvas/tools";
 
 export type { Tool };
@@ -11,6 +12,7 @@ interface Props {
   onUndo: () => void;
   onRedo: () => void;
   onFit: () => void;
+  onZoom: (factor: number) => void;
 }
 
 const icon = {
@@ -25,7 +27,7 @@ const icon = {
 
 /* NOTE: the row above the canvas: Fit on the left, Undo / Redo on the right
  * (the tools sit beside Fit) */
-function CanvasToolbar({ tool, onTool, canUndo, canRedo, onUndo, onRedo, onFit }: Props) {
+function CanvasToolbar({ tool, onTool, canUndo, canRedo, onUndo, onRedo, onFit, onZoom }: Props) {
   return (
     <div className="font-jetbrains mb-3 flex items-center justify-between gap-x-3">
       <div className="flex gap-1.5 shrink-0">
@@ -37,6 +39,12 @@ function CanvasToolbar({ tool, onTool, canUndo, canRedo, onUndo, onRedo, onFit }
           onClick={onFit}
         >
           Fit
+        </button>
+        <button className={TEXT_BTN} aria-label="Zoom out" title="Zoom out (-)" onClick={() => onZoom(1 / ZOOM_STEP)}>
+          −
+        </button>
+        <button className={TEXT_BTN} aria-label="Zoom in" title="Zoom in (+)" onClick={() => onZoom(ZOOM_STEP)}>
+          +
         </button>
         <div role="radiogroup" aria-label="Tool" className="flex gap-1.5">
           {TOOLS.map(({ id, name, hint }) => (

@@ -223,6 +223,9 @@ function App() {
         case "fit":
           canvas.current?.fit();
           break;
+        case "zoom":
+          canvas.current?.zoom(act.factor);
+          break;
         case "prevTab":
         case "nextTab": {
           const ids = d.workspace.tabs.map((t) => t.id);
@@ -353,6 +356,7 @@ function App() {
           onUndo={() => d.undo()}
           onRedo={() => d.redo()}
           onFit={() => canvas.current?.fit()}
+          onZoom={(f) => canvas.current?.zoom(f)}
         />
         <ToolOptions
           tool={tool}

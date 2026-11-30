@@ -42,3 +42,7 @@ export function saveGroupsOpen(open: GroupsOpen): void {
 export function setAllGroups(isOpen: boolean): GroupsOpen {
   return Object.fromEntries(GROUPS.map((g) => [g.id, isOpen])) as GroupsOpen;
 }
+
+/* NOTE: what the Copy button puts on the clipboard: the short result, then the lines */
+export const resultText = (r: { title?: string; lines: string[] }): string =>
+  [...(r.title ? [r.title] : []), ...r.lines].join("\n");

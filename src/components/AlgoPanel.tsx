@@ -22,6 +22,7 @@ import {
   GroupsOpen,
   isGroupOpen,
   loadGroupsOpen,
+  resultText,
   saveGroupsOpen,
   setAllGroups,
 } from "./algoUi";
@@ -230,11 +231,14 @@ function AlgoPanel({
                     )}
 
                     {isOn && result && (
-                      <ul className="text-xs font-light text-border-hover">
-                        {result.lines.map((l, k) => (
-                          <li key={k}>{l}</li>
-                        ))}
-                      </ul>
+                      <>
+                        <ul className="text-xs font-light text-border-hover">
+                          {result.lines.map((l, k) => (
+                            <li key={k}>{l}</li>
+                          ))}
+                        </ul>
+                        <CopyResult text={resultText(result)} />
+                      </>
                     )}
                   </div>
                 );
@@ -247,6 +251,28 @@ function AlgoPanel({
         <p className="text-xs font-light text-border-hover">No algorithm matches.</p>
       )}
     </>
+  );
+}
+
+function CopyResult({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="self-start text-xs underline text-border-hover hover:text-text"
+      title="Copy this result as text"
+      onClick={() => {
+        navigator.clipboard?.writeText(text).then(
+          () => {
+            setDone(true);
+            setTimeout(() => setDone(false), 1200);
+          },
+          () => undefined,
+        );
+      }}
+    >
+      {done ? "Copied" : "Copy"}
+    </button>
   );
 }
 

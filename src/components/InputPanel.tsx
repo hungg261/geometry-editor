@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useRef } from "react";
 import { ParseError } from "../types";
 import { BTN_CLEAR, BTN_GREEN, CARD, TEXTAREA } from "./styles";
 
@@ -37,12 +37,27 @@ function InputPanel({
   hint,
 }: Props) {
   const bad = errors.length > 0;
+  const box = useRef<HTMLTextAreaElement>(null);
+  // NOTE: a click on "Line N: ..." selects that line in the box and scrolls to it
+  const jumpTo = (line: number) => {
+    const ta = box.current;
+    if (!ta) return;
+    const lines = ta.value.split("\n");
+    let start = 0;
+    for (let i = 0; i < line && i < lines.length; i++) start += lines[i].length + 1;
+    const end = start + (lines[line]?.length ?? 0);
+    ta.focus();
+    ta.setSelectionRange(start, end);
+    const lh = parseFloat(getComputedStyle(ta).lineHeight) || 24;
+    ta.scrollTop = Math.max(0, line * lh - ta.clientHeight / 2);
+  };
   return (
     <section className={`${CARD} list-none`} aria-label="Input">
       <textarea
         className={`${TEXTAREA} h-64 font-semibold text-lg lg:h-80 ${
           bad ? "border-format-bad-border" : "border-border focus:border-border-active"
         }`}
+        ref={box}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
@@ -68,7 +83,14 @@ function InputPanel({
         >
           {errors.map((e, i) => (
             <li key={i}>
-              Line {e.line + 1}: {e.message}
+              <button
+                type="button"
+                className="text-left hover:underline"
+                title="Select this line in the box"
+                onClick={() => jumpTo(e.line)}
+              >
+                Line {e.line + 1}: {e.message}
+              </button>
             </li>
           ))}
         </ul>

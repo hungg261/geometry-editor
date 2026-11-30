@@ -88,3 +88,12 @@ describe("InputPanel", () => {
     expect((screen.getByRole("button", { name: "Clear" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("InputPanel errors", () => {
+  it("a click on an error selects that line in the box", () => {
+    setup("1 1\nbad line\n2 2");
+    fireEvent.click(screen.getByRole("button", { name: /^Line 2:/ }));
+    const ta = screen.getByLabelText("Input text") as HTMLTextAreaElement;
+    expect(ta.value.slice(ta.selectionStart, ta.selectionEnd)).toBe("bad line");
+  });
+});

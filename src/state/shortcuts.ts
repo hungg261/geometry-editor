@@ -12,6 +12,7 @@ export type ShortcutAction =
   | { type: "help" }
   | { type: "search" }
   | { type: "fit" }
+  | { type: "zoom"; factor: number }
   | { type: "prevTab" }
   | { type: "nextTab" };
 
@@ -27,6 +28,8 @@ export interface KeyContext {
   typing: boolean; // focus is in a text box
   dialog: boolean; // a dialog is open
 }
+
+export const ZOOM_STEP = 1.25;
 
 const TOOL_KEYS: Record<string, Tool> = { v: "move", b: "paint", p: "pen", e: "eraser", t: "text" };
 const TOOL_DIGITS: Tool[] = ["move", "paint", "pen", "eraser", "text"];
@@ -55,6 +58,8 @@ export function resolveShortcut(e: KeyInfo, ctx: KeyContext): ShortcutAction | n
   if (ctx.typing) return null;
   if (key in TOOL_KEYS) return { type: "tool", tool: TOOL_KEYS[key] };
   if (key === "f") return { type: "fit" };
+  if (key === "+" || key === "=") return { type: "zoom", factor: ZOOM_STEP };
+  if (key === "-") return { type: "zoom", factor: 1 / ZOOM_STEP };
   if (key === "[") return { type: "prevTab" };
   if (key === "]") return { type: "nextTab" };
   if (key === "Escape") return { type: "tool", tool: "move" };
@@ -67,6 +72,7 @@ export const SHORTCUTS: { keys: string; what: string }[] = [
   { keys: "Alt+1 … Alt+5", what: "The same five tools, also while typing" },
   { keys: "Esc", what: "Back to the Move tool" },
   { keys: "F", what: "Fit the view to everything shown" },
+  { keys: "+   -", what: "Zoom in / out" },
   { keys: "[   ]", what: "Previous / next tab" },
   { keys: "Ctrl+Z", what: "Undo" },
   { keys: "Ctrl+Y  or  Ctrl+Shift+Z", what: "Redo" },
