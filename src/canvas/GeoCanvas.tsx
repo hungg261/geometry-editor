@@ -34,6 +34,7 @@ import {
 
 export interface GeoCanvasHandle {
   fit: () => void;
+  zoom: (factor: number) => void; // about the middle of the canvas
   element: () => HTMLCanvasElement | null;
   size: () => { w: number; h: number };
 }
@@ -138,8 +139,14 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
     set(fitBBox(sceneBBox(extent()), sz.w, sz.h));
   };
 
+  const zoom = (factor: number) => {
+    const { viewport: vp, size: sz, onViewport: set } = live.current;
+    set(zoomAt(vp, sz.w, sz.h, { x: sz.w / 2, y: sz.h / 2 }, factor));
+  };
+
   useImperativeHandle(handle, () => ({
     fit,
+    zoom,
     element: () => canvasRef.current,
     size: () => live.current.size,
   }));

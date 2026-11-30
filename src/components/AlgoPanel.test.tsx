@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import AlgoPanel from "./AlgoPanel";
+import { resultText } from "./algoUi";
 import { parseInput } from "../input/parseInput";
 import {
   ALGOS,
@@ -330,5 +331,21 @@ describe("result buttons", () => {
   it("a struck-through algorithm offers no buttons", () => {
     render(<Harness text={square} initial={{ hull: true, triangulation: true }} />);
     expect(screen.queryByText("Replace with triangles")).toBeNull();
+  });
+});
+
+describe("Copy result", () => {
+  it("resultText joins the short result and the lines", async () => {
+        expect(resultText({ title: "h=5", lines: ["a", "b"] })).toBe("h=5\na\nb");
+    expect(resultText({ lines: ["a"] })).toBe("a");
+  });
+
+  it("Copy puts the result on the clipboard", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<Harness text={"3\n0 0\n4 0\n0 4"} initial={{ hull: true }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(String((writeText.mock.calls as unknown[][])[0][0])).not.toBe("");
   });
 });

@@ -25,6 +25,12 @@ describe("resolveShortcut", () => {
     expect(resolveShortcut(k("["), free)).toEqual({ type: "prevTab" });
     expect(resolveShortcut(k("]"), free)).toEqual({ type: "nextTab" });
   });
+  it("+ and - zoom, but not while typing", () => {
+    expect(resolveShortcut(k("+"), free)).toEqual({ type: "zoom", factor: 1.25 });
+    expect(resolveShortcut(k("="), free)).toEqual({ type: "zoom", factor: 1.25 });
+    expect(resolveShortcut(k("-"), free)).toEqual({ type: "zoom", factor: 0.8 });
+    expect(resolveShortcut(k("-"), { typing: true, dialog: false })).toBeNull();
+  });
   it("plain keys are text while typing, Ctrl and Alt keys are not", () => {
     const typing = { typing: true, dialog: false };
     for (const key of ["v", "f", "[", "Escape"]) expect(resolveShortcut(k(key), typing)).toBeNull();

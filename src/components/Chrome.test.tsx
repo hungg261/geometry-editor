@@ -173,7 +173,7 @@ describe("CanvasToolbar tools", () => {
   it("Move and Paint are a radio group, the current one is checked, a click switches", () => {
     const onTool = vi.fn();
     render(
-      <CanvasToolbar tool="paint" canUndo={false} canRedo={false} onUndo={vi.fn()} onRedo={vi.fn()} onFit={vi.fn()} onTool={onTool} />,
+      <CanvasToolbar tool="paint" canUndo={false} canRedo={false} onUndo={vi.fn()} onRedo={vi.fn()} onFit={vi.fn()} onZoom={vi.fn()} onTool={onTool} />,
     );
     expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Move", "Paint", "Pen", "Eraser", "Text"]);
     expect(screen.getByRole("radio", { name: "Paint" }).getAttribute("aria-checked")).toBe("true");
@@ -185,7 +185,7 @@ describe("CanvasToolbar tools", () => {
 
 describe("CanvasToolbar", () => {
   const setup = (canUndo: boolean, canRedo: boolean) => {
-    const fns = { onUndo: vi.fn(), onRedo: vi.fn(), onFit: vi.fn(), onTool: vi.fn() };
+    const fns = { onUndo: vi.fn(), onRedo: vi.fn(), onFit: vi.fn(), onZoom: vi.fn(), onTool: vi.fn() };
     render(<CanvasToolbar tool="move" canUndo={canUndo} canRedo={canRedo} {...fns} />);
     return fns;
   };
@@ -195,6 +195,10 @@ describe("CanvasToolbar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(fns.onZoom).toHaveBeenNthCalledWith(1, 1.25);
+    expect(fns.onZoom).toHaveBeenNthCalledWith(2, 0.8);
     expect(fns.onFit).toHaveBeenCalledTimes(1);
     expect(fns.onUndo).toHaveBeenCalledTimes(1);
     expect(fns.onRedo).toHaveBeenCalledTimes(1);

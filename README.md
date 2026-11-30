@@ -61,7 +61,7 @@ colour; on a line with a keyword it stays part of the label. A label that ends i
 
 The keyword letter is not case sensitive. A bad line is reported as
 **Line N: …** under the box and the box turns red; the other lines are still
-drawn. If an `n` / `G n` block has a bad or missing line, the error is put on
+drawn. Click an error to select that line in the box. If an `n` / `G n` block has a bad or missing line, the error is put on
 the header line and the block stops at the bad line.
 
 **Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors. **Init** at the top of the left column and **Build…** / **Random** beside **Clear** start a case for you (below).
@@ -181,6 +181,7 @@ Letters work when the cursor is not in a text box and no dialog is open. **Short
 | `Alt+1` … `Alt+5` | The same five tools, also while typing |
 | `Esc` | Back to **Move** |
 | `F` | **Fit** |
+| `+` `-` | Zoom in / out (also the **+** / **−** buttons beside **Fit**) |
 | `[` and `]` | Previous / next tab (wraps around) |
 | `Ctrl+Z`, `Ctrl+Y` or `Ctrl+Shift+Z` | **Undo**, **Redo** (`⌘` on a Mac) |
 | `Ctrl+K` | Search the algorithms |
@@ -292,6 +293,8 @@ group (except *Minkowski sum*) use the polygons of the input, and when there is
 none they read the points, in the order written, as one polygon (3 or more
 points), saying so in the result lines. Point in polygon and Minkowski sum
 need real polygons.
+
+**Copy.** A shown algorithm result has a **Copy** link under its lines; it copies the short result and the lines as text.
 
 **Result buttons.** Some algorithms offer buttons under their result that rewrite
 the input (one **Undo** step each):
