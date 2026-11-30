@@ -9,6 +9,7 @@ import { isLatticePolygon, latticePointsIn, pick } from "./pick";
 import { minkowskiSum } from "./minkowski";
 import { diameter, minAreaRectangle, width } from "./calipers";
 import { inCircle, minEnclosingCircle } from "./enclosingCircle";
+import { cutConvex, edgesOf, halfPlaneIntersection } from "./halfPlanes";
 import { circleCircle, circleLine, commonTangents, tangentsFromPoint } from "./circleOps";
 import {
   counterClockwise,
@@ -59,8 +60,11 @@ export type AlgoId =
   | "circleLine"
   | "circleCircle"
   | "pointTangents"
-  | "commonTangents";
-export type GroupId = "hulls" | "pairs" | "polygon" | "calipers" | "circles";
+  | "commonTangents"
+  | "halfPlanes"
+  | "cutPolygon"
+  | "convexIntersection";
+export type GroupId = "hulls" | "pairs" | "polygon" | "calipers" | "circles" | "clipping";
 
 export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "hulls", name: "Hulls & polygons" },
@@ -68,6 +72,7 @@ export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "polygon", name: "Polygon checks" },
   { id: "calipers", name: "Rotating calipers" },
   { id: "circles", name: "Circles" },
+  { id: "clipping", name: "Half-planes & clipping" },
 ];
 
 export interface AlgoOptions {
@@ -702,6 +707,110 @@ export const ALGOS: AlgoEntry[] = [
       const lines = [`of the first two circles (lines ${a.line + 1} and ${b.line + 1})`];
       lines.push(ts.length === 0 ? "none: one circle is inside the other" : `${ts.length} common tangents`);
       return { overlay, title: `${ts.length} tangents`, lines };
+    },
+  },
+  {
+    id: "halfPlanes",
+    group: "clipping",
+    name: "Half-plane intersection",
+    keywords: ["half", "plane", "halfplane", "intersection", "feasible", "region", "lines", "left"],
+    gate: (s) =>
+      straightsOf(s).filter((l) => l.kind === "line").length < 1
+        ? "Needs at least one line (L ...)"
+        : undefined,
+    run: (scene) => {
+      const ls = straightsOf(scene).filter((l) => l.kind === "line");
+      const hps = ls.map((l) => ({ p: l.a, d: { x: l.b.x - l.a.x, y: l.b.y - l.a.y } }));
+      const reach = Math.max(1, ...ls.flatMap((l) => [l.a.x, l.a.y, l.b.x, l.b.y].map(Math.abs)));
+      const frame = Math.max(1000, 100 * reach);
+      const r = halfPlaneIntersection(hps, frame);
+      const overlay = emptyOverlay();
+      const lines = [`the left of each of ${ls.length} ${ls.length === 1 ? "line" : "lines"} (L a b, going a to b)`];
+      let title = "empty";
+      if (r.kind === "polygon") {
+        overlay.polygons.push({ pts: r.pts, color: "good", fill: true });
+        for (const p of r.pts) overlay.points.push({ p, color: "good", bare: true, label: "·" });
+        if (r.unbounded) {
+          title = "unbounded";
+          lines.push(`unbounded: drawn up to the frame at +-${fmt(frame)}`);
+        } else {
+          title = `k=${r.pts.length}`;
+          lines.push(`${r.pts.length} vertices`, `S = ${fmt(Math.abs(signedArea2(r.pts)) / 2)}`);
+        }
+      } else if (r.kind === "segment") {
+        overlay.segments.push({ a: r.pts[0], b: r.pts[1], color: "good" });
+        title = "segment";
+        lines.push("a segment: no area", `from ${pt(r.pts[0])} to ${pt(r.pts[1])}`);
+      } else if (r.kind === "point") {
+        overlay.points.push({ p: r.pts[0], color: "good" });
+        title = "point";
+        lines.push(`a single point ${pt(r.pts[0])}`);
+      } else lines.push("no point satisfies all of them");
+      return { overlay, title, lines };
+    },
+  },
+  {
+    id: "cutPolygon",
+    group: "clipping",
+    name: "Cut polygon by a line",
+    keywords: ["cut", "split", "clip", "polygon", "line", "halves", "convex"],
+    gate: (s) => {
+      const polys = polygonsOf(s);
+      if (polys.length < 1) return "Needs a convex polygon (G ...)";
+      if (straightsOf(s).filter((l) => l.kind === "line").length < 1) return "Needs a line (L ...)";
+      if (!isConvexPolygon(polys[0], true).convex) return "The first polygon must be convex";
+      return undefined;
+    },
+    run: (scene) => {
+      const poly = polygonsOf(scene)[0];
+      const l = straightsOf(scene).filter((x) => x.kind === "line")[0];
+      const { left, right } = cutConvex(poly, l.a, l.b);
+      const area = (v: Point[]) => Math.abs(signedArea2(v)) / 2;
+      const overlay = emptyOverlay();
+      if (left.length) overlay.polygons.push({ pts: left, color: "good", fill: true });
+      if (right.length) overlay.polygons.push({ pts: right, color: "muted", fill: true });
+      const lines = [
+        `the first polygon cut by the first line (line ${l.line + 1}), the left part is green`,
+        `left S = ${fmt(area(left))}, ${left.length} vertices`,
+        `right S = ${fmt(area(right))}, ${right.length} vertices`,
+      ];
+      return { overlay, title: `${fmt(area(left))} | ${fmt(area(right))}`, lines };
+    },
+  },
+  {
+    id: "convexIntersection",
+    group: "clipping",
+    name: "Convex polygon intersection",
+    keywords: ["intersection", "overlap", "common", "convex", "polygon", "clip", "two"],
+    gate: (s) => {
+      const polys = polygonsOf(s);
+      if (polys.length < 2) return "Needs two convex polygons (G ...)";
+      if (!isConvexPolygon(polys[0], true).convex || !isConvexPolygon(polys[1], true).convex) {
+        return "The first two polygons must be convex";
+      }
+      return undefined;
+    },
+    run: (scene) => {
+      const [a, b] = polygonsOf(scene);
+      const reach = Math.max(1, ...[...a, ...b].flatMap((p) => [Math.abs(p.x), Math.abs(p.y)]));
+      const r = halfPlaneIntersection([...edgesOf(a), ...edgesOf(b)], Math.max(1000, 100 * reach));
+      const overlay = emptyOverlay();
+      const lines = ["of the first two polygons"];
+      let title = "empty";
+      if (r.kind === "polygon") {
+        overlay.polygons.push({ pts: r.pts, color: "good", fill: true });
+        title = `${r.pts.length} vertices`;
+        lines.push(`${r.pts.length} vertices`, `S = ${fmt(Math.abs(signedArea2(r.pts)) / 2)}`);
+      } else if (r.kind === "segment") {
+        overlay.segments.push({ a: r.pts[0], b: r.pts[1], color: "good" });
+        title = "segment";
+        lines.push("they share a segment: no area");
+      } else if (r.kind === "point") {
+        overlay.points.push({ p: r.pts[0], color: "good" });
+        title = "point";
+        lines.push(`they touch at ${pt(r.pts[0])}`);
+      } else lines.push("they do not meet");
+      return { overlay, title, lines };
     },
   },
 ];
