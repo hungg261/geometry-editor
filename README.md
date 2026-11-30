@@ -11,6 +11,14 @@ personal fork of anAcc22's
 [another_graph_editor](https://github.com/anAcc22/another_graph_editor)) and
 borrows its look, its undo history and its share-link idea.
 
+<p align="center">
+    <img src="screenshots/main.png?" />
+</p>
+
+<p align="center">
+<em>Multiple Tabs, Coloured Shapes, Labels &amp; Stats</em>
+</p>
+
 ## Features at a Glance
 
 | Area | What you get |
@@ -71,6 +79,14 @@ the header line and the block stops at the bad line.
 **Init** opens a dialog with ten small samples, each with a picture drawn by the same code as the canvas
 (it follows the theme) and a note on which algorithms it suits. Click one to load it.
 
+<p align="center">
+    <img src="screenshots/init.png?" />
+</p>
+
+<p align="center">
+<em>Built-in Sample Presets in Init</em>
+</p>
+
 **Random** sits under the input box, next to **Clear**, as a button with a gear (⚙) attached. The gear opens the
 settings; **Random** itself makes a new case at once with the saved settings, with no dialog (until the settings
 exist, or when they cannot be used, it opens the settings instead and says why). Every press gives a different
@@ -94,6 +110,14 @@ the dialogs and the quick **Random** press can put the result into **This tab** 
 named under the fields and disables **Generate**; coordinates above 4.7·10⁷ get a warning (exact arithmetic
 stops being guaranteed), and above 10⁹ they are refused. Limits: 10000 points, 2000 segments, circles or
 polygon corners (1000 for a convex polygon).
+
+<p align="center">
+    <img src="screenshots/randomizer.png?" />
+</p>
+
+<p align="center">
+<em>Random Geometry Generator Configuration</em>
+</p>
 
 ## Build from…
 
@@ -122,6 +146,14 @@ transformation made, except for the moves, which carry every shape.
 Labels of points, segments, lines, rays and circles are kept by the moves. The text is written again in keyword
 form, so comments and blank lines are not carried over. A tab with errors, or an empty one, cannot be used (the
 reason is shown), and a result of more than 10000 shapes is refused.
+
+<p align="center">
+    <img src="screenshots/buildFrom.png?" />
+</p>
+
+<p align="center">
+<em>Delaunay Triangulation Preview in Build from…</em>
+</p>
 
 ## Tabs
 
@@ -209,6 +241,14 @@ them, and there is one layer for all tabs.
 Notes are real text in the **SVG** and strokes are real polylines with their opacity; PNG draws the same picture.
 A drawing is saved in a **Share** link when you tick **Drawings**; at most 500 strokes, 50 000 points in all and
 200 notes of 5000 characters.
+
+<p align="center">
+    <img src="screenshots/drawings.png?" />
+</p>
+
+<p align="center">
+<em>Paint Colours, Freehand Pen Strokes &amp; Text Notes</em>
+</p>
 
 | Action | What it does |
 | --- | --- |
@@ -346,6 +386,22 @@ out, crossings) uses exact integer arithmetic, so there is no rounding error
 as long as coordinate differences stay below about 9·10⁷. Decimals are compared
 with a tolerance of 10⁻⁹.
 
+<p align="center">
+    <img src="screenshots/voronoi.png?" />
+</p>
+
+<p align="center">
+<em>Delaunay Triangulation &amp; Voronoi Diagram</em>
+</p>
+
+<p align="center">
+    <img src="screenshots/algos.png?" />
+</p>
+
+<p align="center">
+<em>Convex Hull, Diameter &amp; Smallest Enclosing Circle (Dark Mode)</em>
+</p>
+
 ## Undo and Redo
 
 The **Undo** and **Redo** buttons at the top right of the canvas, or `Ctrl+Z` and `Ctrl+Y` (`Ctrl+Shift+Z`; `⌘` on a
@@ -397,6 +453,14 @@ the **Share** code does without any of its extra parts).
 
 With more than one tab, **All N tabs (t first)** writes the number of tests `t` on the first line and
 then each tab in the chosen format, one after the other; **This tab** writes only the active one.
+
+<p align="center">
+    <img src="screenshots/export.png?" />
+</p>
+
+<p align="center">
+<em>Export Input &amp; Share Code</em>
+</p>
 
 ### Image
 
