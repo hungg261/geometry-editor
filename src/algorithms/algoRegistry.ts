@@ -8,6 +8,7 @@ import { MAX_TRIANGULATE, triangulate } from "./triangulate";
 import { isLatticePolygon, latticePointsIn, pick } from "./pick";
 import { minkowskiSum } from "./minkowski";
 import { diameter, minAreaRectangle, width } from "./calipers";
+import { inCircle, minEnclosingCircle } from "./enclosingCircle";
 import {
   counterClockwise,
   hullAsPoints,
@@ -44,14 +45,16 @@ export type AlgoId =
   | "minkowski"
   | "diameter"
   | "width"
-  | "minrect";
-export type GroupId = "hulls" | "pairs" | "polygon" | "calipers";
+  | "minrect"
+  | "enclosing";
+export type GroupId = "hulls" | "pairs" | "polygon" | "calipers" | "circles";
 
 export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "hulls", name: "Hulls & polygons" },
   { id: "pairs", name: "Pairs & intersections" },
   { id: "polygon", name: "Polygon checks" },
   { id: "calipers", name: "Rotating calipers" },
+  { id: "circles", name: "Circles" },
 ];
 
 export interface AlgoOptions {
@@ -520,6 +523,31 @@ export const ALGOS: AlgoEntry[] = [
         lines.push(`one side lies on the hull edge ${pt(r.edgeA)} to ${pt(r.edgeB)}`);
       } else lines.push("flat: the points are on one line");
       return { overlay, title: `S=${fmt(r.area)}`, lines };
+    },
+  },
+  {
+    id: "enclosing",
+    group: "circles",
+    name: "Smallest enclosing circle",
+    keywords: ["circle", "enclosing", "smallest", "minimum", "welzl", "bounding", "disk"],
+    gate: (s) => (pointsOf(s).length < 1 ? "Needs at least one point" : undefined),
+    run: (scene) => {
+      const pts = pointsOf(scene);
+      const k = minEnclosingCircle(pts)!;
+      const overlay = emptyOverlay();
+      overlay.circles.push({ c: k.c, r: k.r, color: "accent" });
+      overlay.points.push({ p: k.c, color: "accent", label: pt(k.c) });
+      // NOTE: the points that hold the circle up lie on it
+      const on = pts.filter(
+        (p) => inCircle(k, p) && Math.hypot(p.x - k.c.x, p.y - k.c.y) >= k.r * (1 - 1e-9) - 1e-9,
+      );
+      for (const p of on) overlay.points.push({ p, color: "good" });
+      const lines = [
+        `r = ${fmt(k.r)}`,
+        `centre ${pt(k.c)}`,
+        `${on.length} ${on.length === 1 ? "point" : "points"} on the circle`,
+      ];
+      return { overlay, title: `r=${fmt(k.r)}`, lines };
     },
   },
 ];

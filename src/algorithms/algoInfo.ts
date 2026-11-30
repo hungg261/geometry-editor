@@ -69,4 +69,9 @@ export const algoInfo: Record<AlgoId, string> = {
     "turned. One side lies on a hull edge. The title shows its area S, with " +
     "the exact fraction for whole numbers when S is not an integer. Points on " +
     "one line give a flat rectangle with area 0.",
+  enclosing:
+    "The smallest circle that has all the points (the point shapes) inside or on " +
+    "it, by Welzl's randomised algorithm in expected O(n). The shuffle uses a " +
+    "fixed seed, so the picture never changes between draws. The points that " +
+    "hold the circle (2 or 3) are marked green. The title shows the radius r.",
 };
