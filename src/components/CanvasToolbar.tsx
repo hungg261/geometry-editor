@@ -1,4 +1,4 @@
-import { ICON_BTN } from "./styles";
+import { ICON_BTN, TEXT_BTN } from "./styles";
 
 interface Props {
   canUndo: boolean;
@@ -24,18 +24,14 @@ function CanvasToolbar({ canUndo, canRedo, onUndo, onRedo, onFit }: Props) {
   return (
     <div className="font-jetbrains mb-3 flex items-center justify-between gap-x-3">
       <div className="flex gap-1.5 shrink-0">
+        {/* NOTE: a word, not an icon: the usual four-corner icon reads as
+            "full screen", which this is not */}
         <button
-          className={ICON_BTN}
-          aria-label="Fit"
-          title="Fit the whole drawing"
+          className={TEXT_BTN}
+          title="Zoom and move the view so the whole drawing fits"
           onClick={onFit}
         >
-          <svg {...icon}>
-            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-          </svg>
+          Fit
         </button>
       </div>
       <div className="flex gap-1.5 shrink-0">

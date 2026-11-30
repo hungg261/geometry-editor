@@ -33,6 +33,10 @@ export const CHIP_OFF =
 export const ICON_BTN =
   "inline-flex transition duration-500 ease-in-out hover:rounded-3xl border-2 border-border text-center text-lg hover:border-border-hover hover:bg-tab-hover rounded-md w-7 h-7 items-center justify-center active:bg-tab-active disabled:opacity-40 disabled:pointer-events-none";
 
+// the same button with a word instead of an icon (Fit)
+export const TEXT_BTN =
+  "inline-flex transition duration-500 ease-in-out hover:rounded-3xl border-2 border-border text-sm hover:border-border-hover hover:bg-tab-hover rounded-md h-7 px-2 items-center justify-center active:bg-tab-active disabled:opacity-40 disabled:pointer-events-none";
+
 // text boxes
 export const TEXTAREA =
   "bg-ovr font-jetbrains resize-none border-2 rounded-md px-2 py-1 focus:outline-none text-sm placeholder-placeholder w-auto thin-scrollbar";
