@@ -1,0 +1,193 @@
+# Geometry Editor
+
+A computational-geometry editor for competitive programming: paste a test case
+(points, segments, polygons, circles), see it on the plane, run an algorithm on
+it, drag things around, and copy it back out in the format your solution reads.
+
+Made with React, TypeScript, Tailwind CSS, and HTML Canvas. It is the sister
+project of `graph_editor` and borrows its look, its undo history and its
+share-link idea.
+
+## Features at a Glance
+
+| Area | What you get |
+| --- | --- |
+| **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
+| **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
+| **Algorithms** | 5 algorithms in two groups, with search; an algorithm that would show nothing is struck through and says why |
+| **Undo** | **Undo** / **Redo** for typing, examples, imports and whole drags |
+| **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
+| **Look** | Light / dark theme, point radius, line width, font size |
+
+## Input
+
+The box on the left is the **only** source of truth: the picture is always read
+from it, and dragging a vertex rewrites just that vertex's two numbers (your
+comments, labels and spacing stay as typed). Numbers may be integers or
+decimals (`-1.5`, `+2`, `.5`, `1e3`). Blank lines and lines starting with `#`
+are ignored.
+
+| Line | Shape |
+| --- | --- |
+| `x y` | A point |
+| `x1 y1 x2 y2` | A segment |
+| `n`, then `n` lines `x y` | `n` points (the usual contest layout) |
+| `P x y [label]` | A point with an optional label |
+| `S x1 y1 x2 y2 [label]` | A segment |
+| `L x1 y1 x2 y2 [label]` | A line through two different points, drawn without end |
+| `R x1 y1 x2 y2 [label]` | A ray from the first point through the second |
+| `C cx cy r [label]` | A circle (`r` must be greater than 0) |
+| `G x1 y1 x2 y2 … xk yk` | A polygon with `k ≥ 3` vertices on one line |
+| `G n`, then `n` lines `x y` | A polygon with one vertex per line (`n ≥ 3`) |
+
+The keyword letter is not case sensitive. A bad line is reported as
+**Line N: …** under the box and the box turns red; the other lines are still
+drawn. If an `n` / `G n` block has a bad or missing line, the error is put on
+the header line and the block stops at the bad line.
+
+The **Examples…** menu above the box loads a few small inputs.
+
+## Canvas
+
+| Action | What it does |
+| --- | --- |
+| Mouse wheel | Zoom around the cursor |
+| Drag empty space | Pan |
+| Drag a vertex | Moves it: a point, an end of a segment / line / ray, a polygon corner or a circle's centre. It is one **Undo** step |
+| **Alt** while dragging | Drag freely instead of snapping |
+| **Fit** | Show the whole drawing (it also fits once when the first shape appears) |
+| Hover a vertex | Shows its coordinates |
+
+The y axis points **up**, as in a maths book (not down as on a screen).
+
+### Modes
+
+| Mode | What it does |
+| --- | --- |
+| Snap to integers | A dragged vertex lands on whole coordinates |
+| Grid | Grid lines; the step follows the zoom (1, 2 or 5 times a power of ten) |
+| Axes and numbers | The two axes and the numbers on them |
+| Point coordinates | Print `(x, y)` next to every point |
+| Labels | Show the labels typed after `P`, `S`, `L`, `R` and `C` |
+
+### Appearance
+
+**Dark theme**, **Point radius**, **Line width** and **Font size**. Settings
+are saved in `localStorage`.
+
+## Algorithms
+
+Open the **Algos** tab. The search box filters by name and keywords (`hull`,
+`shoelace`, `nearest` …); every title has an **(i)** that explains the output.
+**Turn all off** switches everything off. The result is also written next to
+the name (for example `· h=5`) and explained under the toggle.
+
+| Group | Algorithm | Reads | Shows |
+| --- | --- | --- | --- |
+| Hulls & polygons | Convex hull | points | The hull, counter-clockwise, in purple; title `h=k`; vertices, perimeter and area (`2S`) below. Duplicates are ignored; points on one line give a segment. **Keep collinear points** keeps the points that lie on a hull edge |
+| | Polygon area | polygons | `2S=…` (twice the area, an exact integer) for whole-number coordinates, otherwise `S=…`; CCW / CW; polygons whose edges cross are marked and give the signed sum |
+| | Point in polygon | the first polygon, points | Every point labelled `in`, `on` or `out`; title `in=a on=b out=c` |
+| Pairs & intersections | Closest pair | points | The nearest two points joined (divide and conquer, O(n log n)); title `d=…`, and `d²` for whole numbers |
+| | Segment intersections | segments | Crossing and touching points ringed in red, collinear overlaps drawn in red; title `k=` is the number of pairs that meet, and the lines list them as `line 1 × line 3` |
+
+Only **point** shapes count as points and only **segment** shapes (`S` or four
+numbers) count as segments; lines and rays are drawn but not used.
+
+| Struck through when | Algorithms |
+| --- | --- |
+| No points | Convex hull |
+| No polygon | Polygon area |
+| No polygon or no points | Point in polygon |
+| Fewer than 2 points | Closest pair |
+| Fewer than 2 segments | Segment intersections |
+
+An algorithm that is already on stays on (struck through) and can be switched
+off; it wakes up again when the input fits. Segment intersections tries every
+pair and stops at 2000 segments (`too many`).
+
+**Precision.** With whole-number coordinates every decision (turns, on / in /
+out, crossings) uses exact integer arithmetic, so there is no rounding error
+as long as coordinate differences stay below about 9·10⁷. Decimals are compared
+with a tolerance of 10⁻⁹.
+
+## Undo and Redo
+
+**Undo** / **Redo** buttons, or `Ctrl+Z` and `Ctrl+Y` (`Ctrl+Shift+Z`; `⌘` on a
+Mac). Typing is grouped: a pause of about half a second ends a step. Loading an
+example, importing, or opening a link is one step, and a drag from pick-up to
+drop is one step. Inside a dialog the text box keeps its own undo.
+
+## Share, Import, Export and Image
+
+### Share
+
+**Share** opens a dialog with a **Link** and a code. The link always holds the
+input text; tick what else to carry:
+
+| Option | What the link carries |
+| --- | --- |
+| **View** | The zoom and the part of the plane you are looking at |
+| **Algorithms** | Which algorithms are on, and their options |
+| **Settings** | Theme, sizes, grid and the other settings. They are used for the visit only and saved only if you change something |
+
+**Copy link**, **Copy code** and **Download file** (readable JSON) are there,
+with a character count. Everything lives in the URL hash
+(`#z=` + base64url of the deflate-compressed JSON, or `#g=` + plain base64url
+where the browser cannot compress), so nothing is uploaded. Opening a link, or
+pasting one into the address bar of an open page, loads it as one **Undo**
+step. A link from someone else is checked field by field and its decompressed
+size is capped.
+
+### Import
+
+**Import** takes a pasted link or code, or a downloaded file (**Choose
+file…**), and replaces the current input.
+
+### Export
+
+**Export** writes the shapes as input for a solution or a stress test:
+
+| Format | Output |
+| --- | --- |
+| **Points** | `n`, then `x y` per point |
+| **Segments** | `m`, then `x1 y1 x2 y2` per segment |
+| **Polygons** | `p`, then for each polygon its `k` and `k` lines `x y` |
+
+Only shapes of the chosen kind are written (the number beside each name says
+how many there are). **Decimals** (0 to 9) rounds and drops trailing zeros.
+**Copy** or **Download .txt**.
+
+### Image
+
+**Image** downloads the picture as **PNG** (twice the size on screen) or
+**SVG** (text stays real text). Tick **Frame the whole drawing** to frame
+everything instead of the current view, and **Transparent background** to
+leave the background out.
+
+## Development
+
+```bash
+npm install
+npm run dev      # local dev server
+npm test         # Vitest (unit, property and component tests)
+npm run build    # type-check and build into dist/
+npm run lint
+```
+
+The app is a static Vite build (`base: "/"`); `vercel.json` is included, and
+any static host serving `dist/` will do.
+
+| Folder | What is in it |
+| --- | --- |
+| `src/input/` | `parseInput` (text → scene), `serializeInput` (rewrite a vertex), `exportInput` |
+| `src/geometry/` | Vector maths with exact orientation tests, shape helpers |
+| `src/algorithms/` | The algorithms, `algoRegistry.ts` (data for the panel) and `algoInfo.ts` (help text) |
+| `src/canvas/` | Viewport maths, hit testing, rendering, PNG / SVG export |
+| `src/state/` | Undo history, the text document, settings, share links |
+| `src/components/` | Panels and dialogs |
+
+## Credits
+
+- The original [graph_editor](https://github.com/anAcc22/another_graph_editor)
+  by anAcc22, whose stack, theme and ideas this project follows
+- [CS Academy's Graph Editor](https://csacademy.com/app/graph_editor/)

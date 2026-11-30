@@ -1,40 +1,232 @@
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import GeoCanvas, { GeoCanvasHandle } from "./canvas/GeoCanvas";
+import { DEFAULT_VIEWPORT, Viewport } from "./canvas/viewport";
+import AlgoPanel from "./components/AlgoPanel";
+import ExportScreen from "./components/ExportScreen";
+import ImageScreen from "./components/ImageScreen";
+import ImportScreen from "./components/ImportScreen";
+import InputPanel from "./components/InputPanel";
+import SettingsPanel from "./components/SettingsPanel";
+import ShareScreen from "./components/ShareScreen";
+import { DEFAULT_TEXT } from "./components/examples";
+import {
+  ALL_OFF,
+  AlgoOn,
+  AlgoOptions,
+  DEFAULT_ALGO_OPTIONS,
+  runAlgos,
+} from "./algorithms/algoRegistry";
+import { parseInput } from "./input/parseInput";
+import { setVertex } from "./input/serializeInput";
+import { getHistoryVersion, subscribeHistory } from "./state/history";
+import { Settings, loadSettings, saveSettings } from "./state/settings";
+import {
+  ShareData,
+  ShareParts,
+  buildShareData,
+  decodeShare,
+  extractCode,
+  getShared,
+} from "./state/shareState";
+import { TextDoc } from "./state/textDoc";
+import { Point, SrcRef } from "./types";
 
-type Theme = "light" | "dark";
-
-function readTheme(): Theme {
-  try {
-    const saved = localStorage.getItem("theme");
-    if (saved === "light" || saved === "dark") return saved;
-  } catch {
-    /* NOTE: storage may be blocked */
-  }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
+type Modal = "share" | "import" | "export" | "image" | null;
 
 function App() {
-  const [theme, setTheme] = useState<Theme>(readTheme);
+  const [initial] = useState(getShared);
+  const [text, setText] = useState(initial?.text ?? DEFAULT_TEXT);
+  const [settings, setSettings] = useState<Settings>(
+    () => initial?.settings ?? loadSettings(),
+  );
+  const [viewport, setViewport] = useState<Viewport>(
+    initial?.viewport ?? DEFAULT_VIEWPORT,
+  );
+  const [algoOn, setAlgoOn] = useState<AlgoOn>(initial?.algos?.on ?? ALL_OFF);
+  const [algoOptions, setAlgoOptions] = useState<AlgoOptions>(
+    initial?.algos?.options ?? DEFAULT_ALGO_OPTIONS,
+  );
+  const [modal, setModal] = useState<Modal>(null);
+  const canvas = useRef<GeoCanvasHandle>(null);
+
+  // NOTE: settings that came with a link are used for this visit only; they
+  // are saved only once the user changes something
+  const linkSettings = useRef<Settings | undefined>(initial?.settings);
+
+  const doc = useRef<TextDoc>();
+  if (!doc.current) doc.current = new TextDoc(initial?.text ?? DEFAULT_TEXT, setText);
+  const d = doc.current;
+
+  // NOTE: re-render when the history changes (the Undo / Redo buttons)
+  useSyncExternalStore(subscribeHistory, getHistoryVersion);
+
+  const scene = useMemo(() => parseInput(text), [text]);
+  const run = useMemo(
+    () => runAlgos(scene, algoOn, algoOptions),
+    [scene, algoOn, algoOptions],
+  );
 
   useEffect(() => {
-    document.documentElement.className = theme;
-    try {
-      localStorage.setItem("theme", theme);
-    } catch {
-      /* NOTE: storage may be blocked */
-    }
-  }, [theme]);
+    document.documentElement.className = settings.theme;
+    if (settings !== linkSettings.current) saveSettings(settings);
+  }, [settings]);
+
+  // NOTE: an opened link or import replaces the input as one undo step
+  const applyData = useCallback(
+    (data: ShareData) => {
+      d.set(data.text);
+      if (data.settings) {
+        linkSettings.current = data.settings;
+        setSettings(data.settings);
+      }
+      if (data.algos) {
+        setAlgoOn(data.algos.on);
+        setAlgoOptions(data.algos.options);
+      }
+      if (data.viewport) setViewport(data.viewport);
+      else setTimeout(() => canvas.current?.fit(), 0);
+    },
+    [d],
+  );
+
+  useEffect(() => {
+    const onHash = async () => {
+      const code = extractCode(location.hash.slice(1));
+      if (code === null) return;
+      const data = await decodeShare(code);
+      history.replaceState(null, "", location.pathname + location.search);
+      if (data) applyData(data);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [applyData]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      // NOTE: inside a dialog the text box keeps its own undo
+      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        d.undo();
+      } else if (k === "y" || (k === "z" && e.shiftKey)) {
+        e.preventDefault();
+        d.redo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [d]);
+
+  const onMoveVertex = useCallback(
+    (ref: SrcRef, p: Point) => d.dragMove(setVertex(d.text, ref, p)),
+    [d],
+  );
+
+  const close = useCallback(() => setModal(null), []);
+  const getShareData = (parts: ShareParts): ShareData =>
+    buildShareData({ text: d.text, viewport, settings, algoOn, algoOptions }, parts);
+
+  const btn =
+    "rounded border border-border bg-block px-2 py-1 text-sm hover:bg-tab-hover disabled:opacity-40 disabled:hover:bg-block";
 
   return (
-    <div className="flex h-screen flex-col items-center justify-center gap-4 bg-ovr font-jetbrains text-text">
-      <h1 className="text-2xl font-bold">Geometry Editor</h1>
-      <button
-        className="rounded border border-border bg-block px-3 py-1 hover:bg-tab-hover"
-        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-      >
-        {theme === "light" ? "Dark" : "Light"} theme
-      </button>
+    <div className="flex h-screen flex-col bg-ovr font-jetbrains text-text lg:flex-row">
+      <aside className="flex max-h-[45vh] shrink-0 flex-col gap-3 border-b border-border p-3 lg:max-h-none lg:w-80 lg:border-b-0 lg:border-r">
+        <h1 className="text-lg font-bold">Geometry Editor</h1>
+        <InputPanel
+          text={text}
+          errors={scene.errors}
+          shapeCount={scene.shapes.length}
+          onEdit={(t) => d.edit(t)}
+          onExample={(t) => d.set(t)}
+        />
+      </aside>
+
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
+          <button className={btn} onClick={() => canvas.current?.fit()}>
+            Fit
+          </button>
+          <button className={btn} disabled={!d.canUndo} onClick={() => d.undo()}>
+            Undo
+          </button>
+          <button className={btn} disabled={!d.canRedo} onClick={() => d.redo()}>
+            Redo
+          </button>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+          <button className={btn} onClick={() => setModal("share")}>
+            Share
+          </button>
+          <button className={btn} onClick={() => setModal("import")}>
+            Import
+          </button>
+          <button className={btn} onClick={() => setModal("export")}>
+            Export
+          </button>
+          <button className={btn} onClick={() => setModal("image")}>
+            Image
+          </button>
+          <span className="ml-auto hidden text-xs text-placeholder xl:inline">
+            Drag a vertex to move it · drag empty space to pan · wheel to zoom
+          </span>
+        </div>
+        <div className="min-h-0 flex-1">
+          <GeoCanvas
+            ref={canvas}
+            scene={scene}
+            viewport={viewport}
+            onViewport={setViewport}
+            settings={settings}
+            overlay={run.overlay}
+            skipInitialFit={initial?.viewport !== undefined}
+            onDragStart={() => d.dragStart()}
+            onMoveVertex={onMoveVertex}
+            onDragEnd={() => d.dragEnd()}
+          />
+        </div>
+      </main>
+
+      <aside className="max-h-[35vh] shrink-0 overflow-y-auto border-t border-border p-3 thin-scrollbar lg:max-h-none lg:w-72 lg:border-l lg:border-t-0">
+        <SettingsPanel
+          settings={settings}
+          onChange={setSettings}
+          algosOn={Object.values(algoOn).filter(Boolean).length}
+          algos={
+            <AlgoPanel
+              scene={scene}
+              on={algoOn}
+              options={algoOptions}
+              results={run.results}
+              onToggle={(id, v) => setAlgoOn((o) => ({ ...o, [id]: v }))}
+              onOptions={setAlgoOptions}
+              onAllOff={() => setAlgoOn(ALL_OFF)}
+            />
+          }
+        />
+      </aside>
+
+      {modal === "share" && <ShareScreen getData={getShareData} onClose={close} />}
+      {modal === "import" && <ImportScreen onImport={applyData} onClose={close} />}
+      {modal === "export" && <ExportScreen scene={scene} onClose={close} />}
+      {modal === "image" && (
+        <ImageScreen
+          scene={scene}
+          viewport={viewport}
+          size={canvas.current?.size() ?? { w: 0, h: 0 }}
+          settings={settings}
+          overlay={run.overlay}
+          onClose={close}
+        />
+      )}
     </div>
   );
 }
