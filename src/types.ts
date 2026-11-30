@@ -69,6 +69,22 @@ export type Shape =
 
 export type ShapeKind = Shape["kind"];
 
+/* NOTE: what an algorithm draws on top of the scene; plain data so that the
+ * renderer, the SVG export and the tests all read the same thing */
+export type OverlayColor = "accent" | "good" | "bad" | "muted";
+
+export interface Overlay {
+  points: { p: Point; color: OverlayColor; label?: string }[];
+  segments: { a: Point; b: Point; color: OverlayColor; dashed?: boolean }[];
+  polygons: { pts: Point[]; color: OverlayColor; fill?: boolean }[];
+}
+
+export const emptyOverlay = (): Overlay => ({
+  points: [],
+  segments: [],
+  polygons: [],
+});
+
 export interface ParseError {
   line: number; // 0-based
   message: string;
