@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import App from "./App";
+import { resetHistory } from "./state/history";
+import { EXAMPLES } from "./components/examples";
+
+/* NOTE: jsdom has no ResizeObserver and no 2D canvas; the canvas is not what
+ * these tests look at, the wiring around it is */
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  localStorage.clear();
+  resetHistory();
+  document.documentElement.className = "";
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const box = () => screen.getByLabelText("Input text") as HTMLTextAreaElement;
+const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+
+describe("App", () => {
+  it("starts with the first sample, its shape count and the three columns", () => {
+    render(<App />);
+    expect(box().value).toBe(EXAMPLES[0].text);
+    expect(screen.getByText("10 shapes")).toBeTruthy();
+    expect(screen.getByLabelText("Input column")).toBeTruthy();
+    expect(screen.getByLabelText("Settings column")).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Modes", "Algos", "Appearance"]);
+  });
+
+  it("has the toolbar, the Import / Export / Download row and the corner bar", () => {
+    render(<App />);
+    for (const name of ["Fit", "Undo", "Redo", "Import", "Export", "PNG", "SVG", "Share", "Credits", "Init"]) {
+      expect(screen.getAllByRole("button", { name: new RegExp(`^${name}`) }).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByRole("link", { name: "GitHub" })).toBeTruthy();
+  });
+
+  it("typing updates the shape count and shows errors by line", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: "1 1\n2 2\n3 3 3" } });
+    expect(screen.getByText(/Line 3:/)).toBeTruthy();
+    expect(box().getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(box(), { target: { value: "1 1\n2 2" } });
+    expect(screen.getByText("2 shapes")).toBeTruthy();
+  });
+
+  it("Clear empties the input and Undo brings it back", () => {
+    render(<App />);
+    expect(button("Undo").disabled).toBe(true);
+    fireEvent.click(button("Clear"));
+    expect(box().value).toBe("");
+    expect(screen.getByText("0 shapes")).toBeTruthy();
+    expect(button("Undo").disabled).toBe(false);
+    fireEvent.click(button("Undo"));
+    expect(box().value).toBe(EXAMPLES[0].text);
+    expect(button("Redo").disabled).toBe(false);
+    fireEvent.click(button("Redo"));
+    expect(box().value).toBe("");
+  });
+
+  it("Ctrl+Z and Ctrl+Y work from the keyboard", () => {
+    render(<App />);
+    fireEvent.click(button("Clear"));
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(box().value).toBe(EXAMPLES[0].text);
+    fireEvent.keyDown(window, { key: "y", ctrlKey: true });
+    expect(box().value).toBe("");
+  });
+
+  it("Init loads a sample", () => {
+    render(<App />);
+    fireEvent.click(button("Init: load a sample"));
+    fireEvent.click(screen.getByText("Polygon and points"));
+    expect(box().value).toBe(EXAMPLES[1].text);
+  });
+
+  it("turning an algorithm on shows its result, and Turn all off clears it", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Algos" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Convex hull" }));
+    expect(screen.getByText(/^h=\d+$/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Turn all off"));
+    expect(screen.queryByText(/^h=\d+$/)).toBeNull();
+  });
+
+  it("the theme switch sets the theme on the page and remembers it", () => {
+    render(<App />);
+    expect(document.documentElement.className).toBe("light");
+    fireEvent.click(screen.getByRole("tab", { name: "Appearance" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Theme" }));
+    expect(document.documentElement.className).toBe("dark");
+    expect(JSON.parse(localStorage.getItem("geometry-editor:settings")!).theme).toBe("dark");
+  });
+
+  it("opens and closes the Export, Import and Share dialogs", async () => {
+    render(<App />);
+    fireEvent.click(button("Export"));
+    const exportBox = screen.getByRole("dialog", { name: "Export Input" });
+    expect((within(exportBox).getByLabelText("Exported text") as HTMLTextAreaElement).value).toContain("10\n1 1");
+    fireEvent.click(within(exportBox).getByLabelText("Close"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(button("Import"));
+    expect(screen.getByRole("dialog", { name: "Import" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(button("Share"));
+    expect(await screen.findByRole("dialog", { name: "Share" })).toBeTruthy();
+  });
+
+  it("PNG and SVG both open the image dialog, with the clicked format chosen", () => {
+    render(<App />);
+    fireEvent.click(button("SVG"));
+    const dialog = screen.getByRole("dialog", { name: "Download Image" });
+    expect(within(dialog).getByRole("radio", { name: "SVG" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(dialog).getByLabelText("Close"));
+    fireEvent.click(button("PNG"));
+    expect(
+      within(screen.getByRole("dialog", { name: "Download Image" }))
+        .getByRole("radio", { name: "PNG" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+});

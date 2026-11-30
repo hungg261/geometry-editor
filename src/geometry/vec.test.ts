@@ -56,7 +56,8 @@ describe("vec", () => {
     });
     fc.assert(
       fc.property(pt, pt, pt, (a, b, c) => {
-        expect(orient(a, b, c)).toBe(-orient(a, c, b) as -1 | 0 | 1);
+        // NOTE: a sum, because toBe(-0) would not equal 0 for collinear points
+        expect(orient(a, b, c) + orient(a, c, b)).toBe(0);
       }),
     );
   });

@@ -3,6 +3,9 @@
 @tailwind utilities;
 
 @layer base {
+  body {
+    @apply bg-ovr text-text;
+  }
   @font-face {
     font-family: Jetbrains Mono;
     font-weight: 700;

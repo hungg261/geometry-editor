@@ -9,6 +9,8 @@ import {
   exportScene,
 } from "../input/exportInput";
 import { copyText, downloadText } from "../state/browser";
+import { BTN_CLEAR, BTN_GREEN, INPUT, TEXTAREA } from "./styles";
+import { Chips } from "./ui";
 
 interface Props {
   scene: Scene;
@@ -25,34 +27,23 @@ function ExportScreen({ scene, onClose }: Props) {
     [scene, format, decimals],
   );
   const current = EXPORT_FORMATS.find((f) => f.id === format)!;
-  const btn =
-    "rounded border border-border bg-block px-2 py-1 text-sm hover:bg-tab-hover";
 
   return (
-    <ModalPortal title="Export" onClose={onClose}>
-      <p className="text-xs text-placeholder">
-        Writes the shapes as input for a solution or a stress test.
+    <ModalPortal title="Export Input" onClose={onClose}>
+      <Chips
+        label="Format"
+        value={format}
+        onChange={setFormat}
+        options={EXPORT_FORMATS.map((f) => ({
+          id: f.id,
+          text: `${f.name} · ${countFor(scene, f.id)}`,
+        }))}
+      />
+      <p className="text-xs font-light text-border-hover">
+        Writes the shapes as input for a solution or a stress test. {current.hint}.
       </p>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Format">
-        {EXPORT_FORMATS.map((f) => (
-          <button
-            key={f.id}
-            role="radio"
-            aria-checked={format === f.id}
-            onClick={() => setFormat(f.id)}
-            className={`rounded border px-2 py-1 text-sm ${
-              format === f.id
-                ? "border-border-active bg-tab-active font-semibold"
-                : "border-border bg-block hover:bg-tab-hover"
-            }`}
-          >
-            {f.name} · {countFor(scene, f.id)}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs text-placeholder">{current.hint}</p>
 
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center justify-between text-sm">
         Decimals
         <input
           type="number"
@@ -63,7 +54,7 @@ function ExportScreen({ scene, onClose }: Props) {
             const v = Number(e.target.value);
             if (Number.isFinite(v)) setDecimals(Math.min(MAX_DECIMALS, Math.max(0, Math.round(v))));
           }}
-          className="w-16 rounded border border-border bg-block p-1 text-sm"
+          className={`${INPUT} w-16 border-border text-center`}
         />
       </label>
 
@@ -72,24 +63,26 @@ function ExportScreen({ scene, onClose }: Props) {
         value={output}
         aria-label="Exported text"
         onFocus={(e) => e.currentTarget.select()}
-        className="h-40 resize-none rounded border border-border bg-block p-2 text-sm"
+        className={`${TEXTAREA} h-40 border-border`}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          className={btn}
-          onClick={async () => {
-            setNote((await copyText(output)) ? "Copied" : "Could not copy: select the text by hand");
-            setTimeout(() => setNote(""), 2500);
-          }}
-        >
-          Copy
-        </button>
-        <button className={btn} onClick={() => downloadText(output + "\n", `${format}.txt`)}>
-          Download .txt
-        </button>
-        <span className="text-xs text-placeholder" role="status">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-light text-border-hover" role="status">
           {note}
         </span>
+        <div className="flex space-x-2">
+          <button className={BTN_GREEN} onClick={() => downloadText(output + "\n", `${format}.txt`)}>
+            Download file
+          </button>
+          <button
+            className={BTN_CLEAR}
+            onClick={async () => {
+              setNote((await copyText(output)) ? "Copied" : "Could not copy: select the text by hand");
+              setTimeout(() => setNote(""), 2500);
+            }}
+          >
+            Copy
+          </button>
+        </div>
       </div>
     </ModalPortal>
   );

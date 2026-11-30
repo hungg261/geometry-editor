@@ -212,8 +212,9 @@ describe("polygonArea", () => {
       fc.property(pointsArb(3, 12), fc.nat(11), (pts, k) => {
         const base = signedArea2(pts);
         const rot = pts.map((_, i) => pts[(i + k) % pts.length]);
-        expect(signedArea2(rot)).toBe(base);
-        expect(signedArea2([...pts].reverse())).toBe(-base);
+        // NOTE: closeTo, because toBe tells +0 from -0 and an area can be either
+        expect(signedArea2(rot)).toBeCloseTo(base, 9);
+        expect(signedArea2([...pts].reverse()) + base).toBeCloseTo(0, 9);
       }),
     );
   });

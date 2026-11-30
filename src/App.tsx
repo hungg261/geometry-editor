@@ -9,13 +9,17 @@ import {
 import GeoCanvas, { GeoCanvasHandle } from "./canvas/GeoCanvas";
 import { DEFAULT_VIEWPORT, Viewport } from "./canvas/viewport";
 import AlgoPanel from "./components/AlgoPanel";
+import CanvasToolbar from "./components/CanvasToolbar";
+import CornerBar from "./components/CornerBar";
 import ExportScreen from "./components/ExportScreen";
-import ImageScreen from "./components/ImageScreen";
+import ImageScreen, { ImageFormat } from "./components/ImageScreen";
 import ImportScreen from "./components/ImportScreen";
+import InitMenu from "./components/InitMenu";
 import InputPanel from "./components/InputPanel";
 import SettingsPanel from "./components/SettingsPanel";
 import ShareScreen from "./components/ShareScreen";
 import { DEFAULT_TEXT } from "./components/examples";
+import { BTN_OUTLINE } from "./components/styles";
 import {
   ALL_OFF,
   AlgoOn,
@@ -40,6 +44,9 @@ import { Point, SrcRef } from "./types";
 
 type Modal = "share" | "import" | "export" | "image" | null;
 
+const COLUMN =
+  "flex w-full flex-col space-y-3 lg:order-none lg:w-1/4 lg:overflow-y-auto lg:pr-1 xl:w-1/5 thin-scrollbar [&>*]:shrink-0";
+
 function App() {
   const [initial] = useState(getShared);
   const [text, setText] = useState(initial?.text ?? DEFAULT_TEXT);
@@ -54,6 +61,7 @@ function App() {
     initial?.algos?.options ?? DEFAULT_ALGO_OPTIONS,
   );
   const [modal, setModal] = useState<Modal>(null);
+  const [imageFormat, setImageFormat] = useState<ImageFormat>("png");
   const canvas = useRef<GeoCanvasHandle>(null);
 
   // NOTE: settings that came with a link are used for this visit only; they
@@ -135,51 +143,36 @@ function App() {
   const getShareData = (parts: ShareParts): ShareData =>
     buildShareData({ text: d.text, viewport, settings, algoOn, algoOptions }, parts);
 
-  const btn =
-    "rounded border border-border bg-block px-2 py-1 text-sm hover:bg-tab-hover disabled:opacity-40 disabled:hover:bg-block";
+  const openImage = (format: ImageFormat) => {
+    setImageFormat(format);
+    setModal("image");
+  };
+  const chip = "inline rounded-md px-1 py-0.5 cursor-pointer";
 
   return (
-    <div className="flex h-screen flex-col bg-ovr font-jetbrains text-text lg:flex-row">
-      <aside className="flex max-h-[45vh] shrink-0 flex-col gap-3 border-b border-border p-3 lg:max-h-none lg:w-80 lg:border-b-0 lg:border-r">
-        <h1 className="text-lg font-bold">Geometry Editor</h1>
+    <div className="flex min-h-screen flex-col gap-4 overflow-x-hidden bg-ovr p-3 font-jetbrains text-text lg:h-screen lg:flex-row lg:overflow-hidden lg:p-4">
+      <aside aria-label="Input column" className={`order-2 lg:pb-12 ${COLUMN}`}>
+        <div className="flex items-start space-x-3">
+          <InitMenu onExample={(t) => d.set(t)} />
+        </div>
         <InputPanel
           text={text}
           errors={scene.errors}
           shapeCount={scene.shapes.length}
           onEdit={(t) => d.edit(t)}
-          onExample={(t) => d.set(t)}
+          onClear={() => d.set("")}
         />
       </aside>
 
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
-          <button className={btn} onClick={() => canvas.current?.fit()}>
-            Fit
-          </button>
-          <button className={btn} disabled={!d.canUndo} onClick={() => d.undo()}>
-            Undo
-          </button>
-          <button className={btn} disabled={!d.canRedo} onClick={() => d.redo()}>
-            Redo
-          </button>
-          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-          <button className={btn} onClick={() => setModal("share")}>
-            Share
-          </button>
-          <button className={btn} onClick={() => setModal("import")}>
-            Import
-          </button>
-          <button className={btn} onClick={() => setModal("export")}>
-            Export
-          </button>
-          <button className={btn} onClick={() => setModal("image")}>
-            Image
-          </button>
-          <span className="ml-auto hidden text-xs text-placeholder xl:inline">
-            Drag a vertex to move it · drag empty space to pan · wheel to zoom
-          </span>
-        </div>
-        <div className="min-h-0 flex-1">
+      <main className="order-first flex h-[80vh] min-h-[28rem] min-w-0 flex-1 flex-col lg:order-none lg:h-auto">
+        <CanvasToolbar
+          canUndo={d.canUndo}
+          canRedo={d.canRedo}
+          onUndo={() => d.undo()}
+          onRedo={() => d.redo()}
+          onFit={() => canvas.current?.fit()}
+        />
+        <div className="relative min-h-0 flex-1 select-none overflow-hidden rounded-lg border-2 border-border bg-block shadow shadow-shadow hover:border-border-hover">
           <GeoCanvas
             ref={canvas}
             scene={scene}
@@ -193,13 +186,35 @@ function App() {
             onDragEnd={() => d.dragEnd()}
           />
         </div>
+        <div className="flex justify-end space-x-3">
+          <button className={`${BTN_OUTLINE} mt-3`} onClick={() => setModal("import")}>
+            Import
+          </button>
+          <button className={`${BTN_OUTLINE} mt-3`} onClick={() => setModal("export")}>
+            Export
+          </button>
+          <div className={`${BTN_OUTLINE} mt-3 flex items-center justify-between`}>
+            <span>Download</span>
+            <button
+              className={`${chip} ml-2 bg-clear-normal hover:bg-clear-hover active:bg-clear-active`}
+              onClick={() => openImage("png")}
+            >
+              PNG
+            </button>
+            <button
+              className={`${chip} ml-2 bg-randomize hover:bg-randomize-hover active:bg-randomize-active`}
+              onClick={() => openImage("svg")}
+            >
+              SVG
+            </button>
+          </div>
+        </div>
       </main>
 
-      <aside className="max-h-[35vh] shrink-0 overflow-y-auto border-t border-border p-3 thin-scrollbar lg:max-h-none lg:w-72 lg:border-l lg:border-t-0">
+      <aside aria-label="Settings column" className={`order-3 ${COLUMN}`}>
         <SettingsPanel
           settings={settings}
           onChange={setSettings}
-          algosOn={Object.values(algoOn).filter(Boolean).length}
           algos={
             <AlgoPanel
               scene={scene}
@@ -214,6 +229,10 @@ function App() {
         />
       </aside>
 
+      <div className="order-last">
+        <CornerBar onShare={() => setModal("share")} />
+      </div>
+
       {modal === "share" && <ShareScreen getData={getShareData} onClose={close} />}
       {modal === "import" && <ImportScreen onImport={applyData} onClose={close} />}
       {modal === "export" && <ExportScreen scene={scene} onClose={close} />}
@@ -224,6 +243,7 @@ function App() {
           size={canvas.current?.size() ?? { w: 0, h: 0 }}
           settings={settings}
           overlay={run.overlay}
+          format={imageFormat}
           onClose={close}
         />
       )}

@@ -8,6 +8,7 @@ import {
   shareLink,
 } from "../state/shareState";
 import { copyText, downloadText } from "../state/browser";
+import { BTN_CLEAR, BTN_GREEN, INPUT } from "./styles";
 
 interface Props {
   getData: (parts: ShareParts) => ShareData;
@@ -15,13 +16,10 @@ interface Props {
 }
 
 const PARTS: { key: keyof ShareParts; label: string; hint: string }[] = [
-  { key: "view", label: "View", hint: "The zoom and the part of the plane you are looking at" },
-  { key: "algos", label: "Algorithms", hint: "Which algorithms are on, and their options" },
-  { key: "settings", label: "Settings", hint: "Theme, sizes, grid and the other settings" },
+  { key: "view", label: "View", hint: "The zoom and the part of the plane you are looking at." },
+  { key: "algos", label: "Algorithms", hint: "Which algorithms are on, and their options." },
+  { key: "settings", label: "Settings", hint: "Theme, sizes, grid and the other settings." },
 ];
-
-const btn =
-  "rounded border border-border bg-block px-2 py-1 text-sm hover:bg-tab-hover disabled:opacity-40";
 
 function ShareScreen({ getData, onClose }: Props) {
   const [parts, setParts] = useState<ShareParts>(NO_PARTS);
@@ -46,20 +44,24 @@ function ShareScreen({ getData, onClose }: Props) {
 
   return (
     <ModalPortal title="Share" onClose={onClose}>
-      <p className="text-xs text-placeholder">
-        The link holds the input text. Everything is inside the link itself;
-        nothing is uploaded. Tick what else to carry:
+      <p className="text-xs">
+        The link always holds the input text, and everything is inside the link
+        itself; nothing is uploaded. Plus:
       </p>
-      <div className="flex flex-wrap gap-4">
+      <div className="flex flex-col space-y-2">
         {PARTS.map((p) => (
-          <label key={p.key} className="flex cursor-pointer items-center gap-2 text-sm" title={p.hint}>
+          <label key={p.key} className="flex items-start space-x-2 text-sm cursor-pointer">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-toggle-check"
+              className="mt-1"
+              aria-label={p.label}
               checked={parts[p.key]}
               onChange={(e) => setParts({ ...parts, [p.key]: e.target.checked })}
             />
-            {p.label}
+            <span className="flex flex-col">
+              <span>{p.label}</span>
+              <span className="text-xs opacity-70">{p.hint}</span>
+            </span>
           </label>
         ))}
       </div>
@@ -70,25 +72,33 @@ function ShareScreen({ getData, onClose }: Props) {
           readOnly
           value={link}
           onFocus={(e) => e.currentTarget.select()}
-          className="rounded border border-border bg-block p-1 text-xs"
+          className={`${INPUT} border-border text-xs`}
         />
       </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <button className={btn} disabled={!link} onClick={async () => say(await copyText(link), "Link")}>
-          Copy link
-        </button>
-        <button className={btn} disabled={!code} onClick={async () => say(await copyText(code), "Code")}>
-          Copy code
-        </button>
-        <button
-          className={btn}
-          onClick={() => downloadText(JSON.stringify(getData(parts), null, 2), "geometry-editor.json", "application/json")}
-        >
-          Download file
-        </button>
-        <span className="text-xs text-placeholder" role="status">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-light text-border-hover" role="status">
           {note || (code ? `${code.length} characters` : "")}
         </span>
+        <div className="flex space-x-2">
+          <button
+            className={BTN_GREEN}
+            onClick={() =>
+              downloadText(
+                JSON.stringify(getData(parts), null, 2),
+                "geometry-editor.json",
+                "application/json",
+              )
+            }
+          >
+            Download file
+          </button>
+          <button className={BTN_CLEAR} disabled={!code} onClick={async () => say(await copyText(code), "Code")}>
+            Copy code
+          </button>
+          <button className={BTN_CLEAR} disabled={!link} onClick={async () => say(await copyText(link), "Link")}>
+            Copy link
+          </button>
+        </div>
       </div>
     </ModalPortal>
   );

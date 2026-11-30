@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 function setup(text: string) {
   const onEdit = vi.fn();
-  const onExample = vi.fn();
+  const onClear = vi.fn();
   const scene = parseInput(text);
   render(
     <InputPanel
@@ -16,10 +16,10 @@ function setup(text: string) {
       errors={scene.errors}
       shapeCount={scene.shapes.length}
       onEdit={onEdit}
-      onExample={onExample}
+      onClear={onClear}
     />,
   );
-  return { onEdit, onExample };
+  return { onEdit, onClear };
 }
 
 describe("InputPanel", () => {
@@ -46,10 +46,12 @@ describe("InputPanel", () => {
     expect(onEdit).toHaveBeenCalledWith("5 5");
   });
 
-  it("loads an example", () => {
-    const { onExample } = setup("");
-    fireEvent.change(screen.getByLabelText("Load an example"), { target: { value: "1" } });
-    expect(onExample).toHaveBeenCalledTimes(1);
-    expect(onExample.mock.calls[0][0]).toContain("G 0 0");
+  it("Clear empties the input, and is disabled when it is already empty", () => {
+    const { onClear } = setup("1 1");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    cleanup();
+    setup("");
+    expect((screen.getByRole("button", { name: "Clear" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
