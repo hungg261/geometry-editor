@@ -101,3 +101,10 @@ export const snapPoint = (p: Point, step = 1): Point => ({
   x: Math.round(p.x / step) * step,
   y: Math.round(p.y / step) * step,
 });
+
+/* NOTE: when the canvas fits the view by itself: once the size is known, and
+ * when the first shape appears (not when another tab is simply opened) */
+export function shouldAutoFit(f: { fitted: boolean; had: boolean; has: boolean; tabChanged: boolean }): boolean {
+  if (!f.fitted) return true;
+  return f.has && !f.had && !f.tabChanged;
+}

@@ -213,10 +213,10 @@ A drawing is saved in a **Share** link when you tick **Drawings**; at most 500 s
 | --- | --- |
 | Mouse wheel | Zoom around the cursor |
 | Drag empty space | Pan |
-| Drag a vertex | Moves it: a point, an end of a segment / line / ray, a polygon corner or a circle's centre. It is one **Undo** step |
+| Drag a vertex | Moves it: a point, an end of a segment / line / ray, a polygon corner or a circle's centre. It is one **Undo** step. An end of a line / ray cannot be dropped on its other end |
 | **Alt** while dragging | Drag freely instead of snapping |
-| **Fit** (the first button above the canvas) | Show the whole drawing (it also fits once when the first shape appears) |
-| Hover a vertex | Shows its coordinates |
+| **Fit** (the first button above the canvas) | Show the whole drawing (it also fits once when the first shape appears; opening another tab keeps your view) |
+| Hover a vertex | Shows its coordinates (a label that would pass the right edge is drawn to the left of its point) |
 
 The y axis points **up**, as in a maths book (not down as on a screen).
 

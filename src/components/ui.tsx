@@ -115,6 +115,9 @@ export function Toggle({
   );
 }
 
+export const RANGE_CLASS =
+  "range appearance-none outline-none bg-slider h-1 rounded-full cursor-ew-resize [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:border-none [&::-webkit-slider-thumb]:bg-slider-thumb [&::-webkit-slider-thumb]:rounded-full [&::-moz-range-thumb]:bg-slider-thumb [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:rounded-full";
+
 export function Slider({
   label,
   value,
@@ -140,7 +143,7 @@ export function Slider({
         step={1}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="range appearance-none outline-none bg-slider h-1 w-5/6 self-center rounded-full cursor-ew-resize [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:border-none [&::-webkit-slider-thumb]:bg-slider-thumb [&::-webkit-slider-thumb]:rounded-full [&::-moz-range-thumb]:bg-slider-thumb [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:rounded-full"
+        className={`${RANGE_CLASS} w-5/6 self-center`}
       />
       <div className="flex justify-between w-5/6 self-center text-sm font-light">
         {[min, mid, max].map((t) => (

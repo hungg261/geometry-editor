@@ -344,7 +344,7 @@ function App() {
         />
       </aside>
 
-      <main className="order-first flex h-[80vh] min-h-[28rem] min-w-0 flex-1 flex-col lg:order-none lg:h-auto">
+      <main className="order-first flex h-[80vh] min-h-[28rem] min-w-0 flex-col lg:order-none lg:flex-1 lg:h-auto">
         <CanvasToolbar
           tool={tool}
           onTool={setTool}
@@ -372,6 +372,7 @@ function App() {
           <GeoCanvas
             ref={canvas}
             scene={scene}
+            tabId={ws.active}
             others={others}
             onActivate={(id) => d.select(id)}
             tool={tool}

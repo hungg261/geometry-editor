@@ -4,6 +4,7 @@ import { ALPHAS, SIZES, WIDTHS } from "../state/drawings";
 import { PenStyle, TextStyle, Tool } from "../canvas/tools";
 import PaintBar from "./PaintBar";
 import { BTN_CLEAR } from "./styles";
+import { RANGE_CLASS } from "./ui";
 
 interface Props {
   tool: Tool;
@@ -48,7 +49,7 @@ function Range({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-28"
+        className={`${RANGE_CLASS} w-28`}
       />
       <span className="w-8 font-light text-border-hover">{show(value)}</span>
     </label>
@@ -58,9 +59,16 @@ function Range({
 /* NOTE: the options of the tool that is on, in a row under the toolbar: the
  * colours for Paint, Pen and Text, and what each tool needs besides */
 function ToolOptions(p: Props) {
-  if (p.tool === "move") return null;
+  // NOTE: the row keeps one height for every tool, so the canvas does not jump
+  if (p.tool === "move") {
+    return (
+      <div className="font-jetbrains mb-3 text-xs font-light text-border-hover lg:min-h-[6rem]">
+        Drag a vertex to move it · drag empty space to pan · scroll to zoom
+      </div>
+    );
+  }
   return (
-    <div className="font-jetbrains mb-3 flex flex-col gap-2">
+    <div className="font-jetbrains mb-3 flex flex-col gap-2 lg:min-h-[6rem]">
       {p.tool === "paint" && <PaintBar color={p.paintColor} theme={p.theme} onColor={p.onPaintColor} />}
       {p.tool === "pen" && (
         <>
