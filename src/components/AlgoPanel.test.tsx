@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import AlgoPanel from "./AlgoPanel";
 import { parseInput } from "../input/parseInput";
 import {
+  ALGOS,
   ALL_OFF,
   AlgoOn,
   DEFAULT_ALGO_OPTIONS,
@@ -108,7 +109,7 @@ describe("the list", () => {
     render(<Harness text="1 1" />);
     expect(screen.getByText("Closest pair").closest("s")).not.toBeNull();
     expect(screen.getByText("Convex hull").closest("s")).toBeNull();
-    expect(screen.getAllByText("Hide").length).toBe(5);
+    expect(screen.getAllByText("Hide").length).toBe(ALGOS.length);
   });
 });
 

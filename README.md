@@ -15,7 +15,7 @@ share-link idea.
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
-| **Algorithms** | 5 algorithms in two groups, with search; an algorithm that would show nothing is struck through and says why |
+| **Algorithms** | 11 algorithms in three groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
 | **Look** | Light / dark theme, point radius, line width, font size |
@@ -108,6 +108,18 @@ shown open (without changing its remembered state).
 | | Point in polygon | the first polygon, points | Every point labelled `in`, `on` or `out`; title `in=a on=b out=c` |
 | Pairs & intersections | Closest pair | points | The nearest two points joined (divide and conquer, O(n log n)); title `d=…`, and `d²` for whole numbers |
 | | Segment intersections | segments | Crossing and touching points ringed in red, collinear overlaps drawn in red; title `k=` is the number of pairs that meet, and the lines list them as `line 1 × line 3` |
+| Polygon checks | Is it convex? | polygons | Each polygon green (convex) or red; title `convex` / `not convex` (or `a/b convex`), with the reason below. **Allow collinear vertices** accepts a vertex on the line of its neighbours. A pentagram is not convex |
+| | Is it simple? | polygons | Each polygon green (simple) or red; for a polygon that is not simple the first two edges that meet are drawn in red |
+| | Centroid | polygons | The centre of mass of each polygon (not the vertex average), ringed and labelled; whole-number input also shows the exact fraction. Area 0 gives `undefined` |
+| | Triangulation | the first polygon | Ear clipping: the `n-3` diagonals dashed; title `k triangles`. Needs a simple polygon of at most 500 vertices; collinear vertices are skipped |
+| | Lattice points (Pick) | the first polygon | `I=… B=…` (points inside / on the boundary) from Pick's theorem, plus `2S`; the points are dotted when the bounding box is small. Needs whole-number vertices and a simple polygon |
+| | Minkowski sum | the first two polygons | The sum of two convex polygons, filled, counter-clockwise; title `k vertices`, with its area |
+
+**Plain points work as a polygon.** *Polygon area* and the whole *Polygon checks*
+group (except *Minkowski sum*) use the polygons of the input, and when there is
+none they read the points, in the order written, as one polygon (3 or more
+points), saying so in the result lines. Point in polygon and Minkowski sum
+need real polygons.
 
 Only **point** shapes count as points and only **segment** shapes (`S` or four
 numbers) count as segments; lines and rays are drawn but not used.
@@ -115,10 +127,14 @@ numbers) count as segments; lines and rays are drawn but not used.
 | Struck through when | Algorithms |
 | --- | --- |
 | No points | Convex hull |
-| No polygon | Polygon area |
+| No polygon and fewer than 3 points | Polygon area |
 | No polygon or no points | Point in polygon |
 | Fewer than 2 points | Closest pair |
 | Fewer than 2 segments | Segment intersections |
+| No polygon and fewer than 3 points | Is it convex?, Is it simple?, Centroid |
+| No polygon and fewer than 3 points, or the first one has more than 500 vertices or is not simple | Triangulation |
+| No polygon and fewer than 3 points, or the first one has decimals or is not simple | Lattice points (Pick) |
+| Fewer than 2 polygons, or the first two are not convex | Minkowski sum |
 
 An algorithm that is already on stays on (struck through) and can be switched
 off; it wakes up again when the input fits. Segment intersections tries every
@@ -181,7 +197,7 @@ how many there are). **Decimals** (0 to 9) rounds and drops trailing zeros.
 **Download PNG** and **SVG** (under the canvas) open **Download Image**, which saves the picture as **PNG** (twice the size on screen) or
 **SVG** (text stays real text); the two chips at the top switch between them. Tick **Frame the whole drawing** to frame
 everything instead of the current view, and **Transparent background** to
-leave the background out.
+leave the background out. A preview of the picture is shown in the dialog and follows these options.
 
 ## Development
 

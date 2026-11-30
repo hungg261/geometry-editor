@@ -2,11 +2,15 @@ import { Overlay, Point, Scene, emptyOverlay } from "../types";
 import { formatNumber } from "../input/serializeInput";
 import { allInts, dist } from "../geometry/vec";
 import { convexHull, perimeter, signedArea2 } from "./convexHull";
-import { polygonArea } from "./polygonArea";
+import { isSimplePolygon, polygonArea } from "./polygonArea";
+import { firstCrossing, fraction, isConvexPolygon, polygonCentroid } from "./polygonChecks";
+import { MAX_TRIANGULATE, triangulate } from "./triangulate";
+import { isLatticePolygon, latticePointsIn, pick } from "./pick";
+import { minkowskiSum } from "./minkowski";
 import { pointInPolygon } from "./pointInPolygon";
 import { closestPair } from "./closestPair";
 import { MAX_SEGMENTS, segmentCrossings } from "./segmentIntersections";
-import { pointsOf, polygonsOf, segmentsOf } from "./sceneQuery";
+import { pointsActAsPolygon, pointsOf, polygonsOf, polygonsOrPoints, segmentsOf } from "./sceneQuery";
 
 /* NOTE: <<- Summary ->>
  * Every algorithm of the "Algos" tab described as data, so the panel can group,
@@ -15,19 +19,35 @@ import { pointsOf, polygonsOf, segmentsOf } from "./sceneQuery";
  * says why; the panel strikes it through instead of silently doing nothing.
  */
 
-export type AlgoId = "hull" | "area" | "pip" | "closest" | "intersections";
-export type GroupId = "hulls" | "pairs";
+export type AlgoId =
+  | "hull"
+  | "area"
+  | "pip"
+  | "closest"
+  | "intersections"
+  | "convexity"
+  | "simplicity"
+  | "centroid"
+  | "triangulation"
+  | "pick"
+  | "minkowski";
+export type GroupId = "hulls" | "pairs" | "polygon";
 
 export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "hulls", name: "Hulls & polygons" },
   { id: "pairs", name: "Pairs & intersections" },
+  { id: "polygon", name: "Polygon checks" },
 ];
 
 export interface AlgoOptions {
   hullKeepCollinear: boolean;
+  convexAllowCollinear: boolean;
 }
 
-export const DEFAULT_ALGO_OPTIONS: AlgoOptions = { hullKeepCollinear: false };
+export const DEFAULT_ALGO_OPTIONS: AlgoOptions = {
+  hullKeepCollinear: false,
+  convexAllowCollinear: false,
+};
 
 export interface AlgoResult {
   overlay: Overlay;
@@ -43,12 +63,16 @@ export interface AlgoEntry {
   // NOTE: undefined = usable; otherwise the reason it cannot show anything
   gate: (scene: Scene) => string | undefined;
   option?: { key: keyof AlgoOptions; label: string };
+  // NOTE: reads the points as a polygon when there is no polygon (see sceneQuery)
+  pointsAsPolygon?: boolean;
   run: (scene: Scene, options: AlgoOptions) => AlgoResult;
 }
 
 const fmt = (v: number) => formatNumber(v, 6);
 const pt = (p: Point) => `(${formatNumber(p.x, 4)}, ${formatNumber(p.y, 4)})`;
 const MAX_LISTED = 30;
+const NEEDS_POLY = "Needs a polygon (G ...) or at least 3 points";
+const POINTS_NOTE = "no polygon in the input: the points, in order, are read as one polygon";
 
 export const ALGOS: AlgoEntry[] = [
   {
@@ -76,11 +100,12 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "area",
     group: "hulls",
+    pointsAsPolygon: true,
     name: "Polygon area",
     keywords: ["area", "polygon", "shoelace", "orientation", "cw", "ccw", "simple"],
-    gate: (s) => (polygonsOf(s).length < 1 ? "Needs a polygon (G ...)" : undefined),
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
     run: (scene) => {
-      const polys = polygonsOf(scene);
+      const polys = polygonsOrPoints(scene);
       const overlay = emptyOverlay();
       const lines: string[] = [];
       let title = "";
@@ -181,6 +206,200 @@ export const ALGOS: AlgoEntry[] = [
       return { overlay, title: `k=${r.pairs}`, lines };
     },
   },
+  {
+    id: "convexity",
+    group: "polygon",
+    pointsAsPolygon: true,
+    name: "Is it convex?",
+    keywords: ["convex", "concave", "reflex", "turn", "polygon", "check"],
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
+    option: { key: "convexAllowCollinear", label: "Allow collinear vertices" },
+    run: (scene, opts) => {
+      const polys = polygonsOrPoints(scene);
+      const overlay = emptyOverlay();
+      const lines: string[] = [];
+      let yes = 0;
+      polys.forEach((pts, i) => {
+        const r = isConvexPolygon(pts, opts.convexAllowCollinear);
+        if (r.convex) yes++;
+        overlay.polygons.push({ pts, color: r.convex ? "good" : "bad" });
+        if (i < MAX_LISTED) {
+          lines.push(`#${i + 1}: ${r.convex ? "convex" : "not convex"} (${r.why})`);
+        }
+      });
+      const title =
+        polys.length === 1 ? (yes ? "convex" : "not convex") : `${yes}/${polys.length} convex`;
+      return { overlay, title, lines };
+    },
+  },
+  {
+    id: "simplicity",
+    group: "polygon",
+    pointsAsPolygon: true,
+    name: "Is it simple?",
+    keywords: ["simple", "self", "intersect", "crossing", "polygon", "check"],
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
+    run: (scene) => {
+      const polys = polygonsOrPoints(scene);
+      const overlay = emptyOverlay();
+      const lines: string[] = [];
+      let yes = 0;
+      polys.forEach((pts, i) => {
+        const simple = isSimplePolygon(pts);
+        if (simple === null) {
+          lines.push(`#${i + 1}: too many vertices to check (${pts.length})`);
+          return;
+        }
+        if (simple) yes++;
+        overlay.polygons.push({ pts, color: simple ? "good" : "bad" });
+        let note = "simple";
+        if (!simple) {
+          const hit = firstCrossing(pts);
+          note = hit ? `edges from vertex ${hit[0]} and ${hit[1]} meet` : "not simple";
+          if (hit) {
+            const n = pts.length;
+            for (const k of hit) {
+              overlay.segments.push({ a: pts[k - 1], b: pts[k % n], color: "bad" });
+            }
+          }
+        }
+        if (i < MAX_LISTED) lines.push(`#${i + 1}: ${note}`);
+      });
+      const title =
+        polys.length === 1 ? (yes ? "simple" : "not simple") : `${yes}/${polys.length} simple`;
+      return { overlay, title, lines };
+    },
+  },
+  {
+    id: "centroid",
+    group: "polygon",
+    pointsAsPolygon: true,
+    name: "Centroid",
+    keywords: ["centroid", "centre", "center", "mass", "polygon"],
+    gate: (s) => (polygonsOrPoints(s).length < 1 ? NEEDS_POLY : undefined),
+    run: (scene) => {
+      const polys = polygonsOrPoints(scene);
+      const overlay = emptyOverlay();
+      const lines: string[] = [];
+      let title = "";
+      polys.forEach((pts, i) => {
+        const r = polygonCentroid(pts);
+        if (!r) {
+          if (i < MAX_LISTED) lines.push(`#${i + 1}: undefined (area 0)`);
+          return;
+        }
+        overlay.points.push({ p: r.c, color: "accent", label: pt(r.c) });
+        const exact = r.exact
+          ? ` = (${fraction(r.exact.nx, r.exact.den)}, ${fraction(r.exact.ny, r.exact.den)})`
+          : "";
+        if (i < MAX_LISTED) lines.push(`#${i + 1}: ${pt(r.c)}${exact}`);
+        if (i === 0) title = pt(r.c);
+      });
+      return {
+        overlay,
+        title: polys.length === 1 ? title || "undefined" : `${polys.length} polygons`,
+        lines,
+      };
+    },
+  },
+  {
+    id: "triangulation",
+    group: "polygon",
+    pointsAsPolygon: true,
+    name: "Triangulation",
+    keywords: ["triangulate", "triangles", "ear", "clipping", "diagonal", "polygon"],
+    gate: (s) => {
+      const polys = polygonsOrPoints(s);
+      if (polys.length < 1) return NEEDS_POLY;
+      const first = polys[0];
+      if (first.length > MAX_TRIANGULATE) {
+        return `The first polygon has more than ${MAX_TRIANGULATE} vertices`;
+      }
+      if (isSimplePolygon(first) === false) return "The first polygon must be simple";
+      return undefined;
+    },
+    run: (scene) => {
+      const poly = polygonsOrPoints(scene)[0];
+      const overlay = emptyOverlay();
+      const t = triangulate(poly);
+      if (!t) return { overlay, title: "failed", lines: ["no ear found"] };
+      overlay.polygons.push({ pts: poly, color: "accent" });
+      for (const [a, b] of t.diagonals) {
+        overlay.segments.push({ a, b, color: "accent", dashed: true });
+      }
+      const lines = [
+        "of the first polygon, by ear clipping",
+        `${t.triangles.length} triangles, ${t.diagonals.length} diagonals`,
+      ];
+      if (t.skipped > 0) lines.push(`${t.skipped} collinear vertices skipped`);
+      return { overlay, title: `${t.triangles.length} triangles`, lines };
+    },
+  },
+  {
+    id: "pick",
+    group: "polygon",
+    pointsAsPolygon: true,
+    name: "Lattice points (Pick)",
+    keywords: ["pick", "lattice", "integer", "boundary", "interior", "grid", "points"],
+    gate: (s) => {
+      const polys = polygonsOrPoints(s);
+      if (polys.length < 1) return NEEDS_POLY;
+      if (!isLatticePolygon(polys[0])) return "The first polygon needs whole-number vertices";
+      if (isSimplePolygon(polys[0]) === false) return "The first polygon must be simple";
+      return undefined;
+    },
+    run: (scene) => {
+      const poly = polygonsOrPoints(scene)[0];
+      const info = pick(poly);
+      const overlay = emptyOverlay();
+      overlay.polygons.push({ pts: poly, color: "accent" });
+      const xs = poly.map((p) => p.x);
+      const ys = poly.map((p) => p.y);
+      const box =
+        (Math.max(...xs) - Math.min(...xs) + 1) * (Math.max(...ys) - Math.min(...ys) + 1);
+      const lines = [
+        "of the first polygon",
+        `2S = ${info.area2}`,
+        `B = ${info.boundary} on the boundary`,
+        `I = ${info.interior} inside`,
+      ];
+      if (box <= 10000) {
+        for (const p of latticePointsIn(poly)) {
+          overlay.points.push({ p, color: "muted", bare: true, label: "·" });
+        }
+      } else {
+        lines.push("too large to draw the points");
+      }
+      return { overlay, title: `I=${info.interior} B=${info.boundary}`, lines };
+    },
+  },
+  {
+    id: "minkowski",
+    group: "polygon",
+    name: "Minkowski sum",
+    keywords: ["minkowski", "sum", "convex", "polygon", "add"],
+    gate: (s) => {
+      const polys = polygonsOf(s);
+      if (polys.length < 2) return "Needs two polygons (G ...)";
+      if (!isConvexPolygon(polys[0], true).convex || !isConvexPolygon(polys[1], true).convex) {
+        return "The first two polygons must be convex";
+      }
+      return undefined;
+    },
+    run: (scene) => {
+      const [a, b] = polygonsOf(scene);
+      const sum = minkowskiSum(a, b);
+      const overlay = emptyOverlay();
+      overlay.polygons.push({ pts: sum, color: "accent", fill: true });
+      const a2 = Math.abs(signedArea2(sum));
+      const lines = [
+        "of the first two polygons",
+        `${sum.length} vertices`,
+        allInts(sum) ? `2S = ${a2}` : `S = ${fmt(a2 / 2)}`,
+      ];
+      return { overlay, title: `${sum.length} vertices`, lines };
+    },
+  },
 ];
 
 export type AlgoOn = Record<AlgoId, boolean>;
@@ -212,6 +431,7 @@ export function runAlgos(
       continue;
     }
     const r = algo.run(scene, options);
+    if (algo.pointsAsPolygon && pointsActAsPolygon(scene)) r.lines.unshift(POINTS_NOTE);
     results[algo.id] = r;
     overlay.polygons.push(...r.overlay.polygons);
     overlay.segments.push(...r.overlay.segments);

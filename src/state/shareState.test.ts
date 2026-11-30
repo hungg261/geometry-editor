@@ -50,7 +50,7 @@ describe("encode / decode", () => {
       settings: { ...DEFAULT_SETTINGS, theme: "dark", snap: false },
       algos: {
         on: { ...ALL_OFF, hull: true },
-        options: { hullKeepCollinear: true },
+        options: { hullKeepCollinear: true, convexAllowCollinear: false },
       },
     };
     expect(await decodeShare(await encodeShare(data))).toEqual(data);
@@ -157,7 +157,7 @@ describe("sanitizeShare", () => {
 
   it("keeps known options of the right type, and nothing else", () => {
     const keep = sanitizeShare({ text: "", algos: { on: {}, options: { hullKeepCollinear: true, junk: 1 } } })!;
-    expect(keep.algos?.options).toEqual({ hullKeepCollinear: true });
+    expect(keep.algos?.options).toEqual({ ...DEFAULT_ALGO_OPTIONS, hullKeepCollinear: true });
     expect("junk" in keep.algos!.options).toBe(false);
     const wrong = sanitizeShare({ text: "", algos: { on: {}, options: { hullKeepCollinear: "yes" } } })!;
     expect(wrong.algos?.options).toEqual(DEFAULT_ALGO_OPTIONS);
