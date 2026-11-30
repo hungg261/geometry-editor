@@ -287,6 +287,14 @@ are not in a saved image; adding or removing a shape clears them. Whole-number i
 
 Any other mix says what it can pick. At most 200 items can be picked.
 
+<p align="center">
+    <img src="screenshots/picking.png?" />
+</p>
+
+<p align="center">
+<em>Shift+Click Picking: Orientation, Angle, Circumcircle &amp; Quadratic Curve</em>
+</p>
+
 ### Modes
 
 | Mode | What it does |
