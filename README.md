@@ -15,7 +15,7 @@ share-link idea.
 | **Input** | One shape per line: points, segments, lines, rays, circles, polygons, or `n` followed by `n` points; errors are named by line |
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
-| **Algorithms** | 15 algorithms in five groups, with search; an algorithm that would show nothing is struck through and says why |
+| **Algorithms** | 19 algorithms in five groups, with search; an algorithm that would show nothing is struck through and says why |
 | **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
@@ -138,6 +138,10 @@ shown open (without changing its remembered state).
 | | Width | points | The narrowest strip with all points inside: the hull edge it lies on, and the dashed segment that is the width; title `w=…`, with `w²` as an exact fraction for whole numbers. Points on one line give 0 |
 | | Minimum-area rectangle | points | The smallest enclosing rectangle (it may be turned), one side on a hull edge; title `S=…`. Points on one line give a flat rectangle with area 0 |
 | Circles | Smallest enclosing circle | points | The smallest circle with every point inside or on it (Welzl, fixed seed so it never changes between draws), its centre ringed and the points that hold it up in green; title `r=…` |
+| | Circle & line intersections | circles, lines / rays / segments | Every point where a circle meets a line, a ray or a segment (only where the ray or segment really is): crossings ringed red, tangent touches green; title `k pts`. Whole numbers are decided exactly |
+| | Circle & circle intersections | circles | Every pair classified as apart / touch outside / cross / touch inside / inside / the same; crossing points red, touching points green; title `k pts`. Limited to 300 circles |
+| | Tangents from points | the first circle, points | The tangent segments from each point to the first circle (2 from outside, 1 from the circle, none from inside) |
+| | Common tangents | the first two circles | Up to 4 common tangents drawn between their touching points: 4 apart, 3 touching outside, 2 crossing, 1 touching inside, 0 nested; title `k tangents` |
 
 **Plain points work as a polygon.** *Polygon area* and the whole *Polygon checks*
 group (except *Minkowski sum*) use the polygons of the input, and when there is
@@ -177,6 +181,9 @@ numbers) count as segments; lines and rays are drawn but not used.
 | Fewer than 2 polygons, or the first two are not convex | Minkowski sum |
 | Fewer than 2 points | Diameter, Width, Minimum-area rectangle |
 | No points | Smallest enclosing circle |
+| No circle, or no line / ray / segment | Circle & line intersections |
+| Fewer than 2 circles | Circle & circle intersections, Common tangents |
+| No circle, or no points | Tangents from points |
 
 An algorithm that is already on stays on (struck through) and can be switched
 off; it wakes up again when the input fits. Segment intersections tries every

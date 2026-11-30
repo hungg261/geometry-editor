@@ -9,6 +9,7 @@ import { isLatticePolygon, latticePointsIn, pick } from "./pick";
 import { minkowskiSum } from "./minkowski";
 import { diameter, minAreaRectangle, width } from "./calipers";
 import { inCircle, minEnclosingCircle } from "./enclosingCircle";
+import { circleCircle, circleLine, commonTangents, tangentsFromPoint } from "./circleOps";
 import {
   counterClockwise,
   hullAsPoints,
@@ -22,7 +23,15 @@ import {
 import { pointInPolygon } from "./pointInPolygon";
 import { closestPair } from "./closestPair";
 import { MAX_SEGMENTS, segmentCrossings } from "./segmentIntersections";
-import { pointsActAsPolygon, pointsOf, polygonsOf, polygonsOrPoints, segmentsOf } from "./sceneQuery";
+import {
+  circlesOf,
+  pointsActAsPolygon,
+  pointsOf,
+  polygonsOf,
+  polygonsOrPoints,
+  segmentsOf,
+  straightsOf,
+} from "./sceneQuery";
 
 /* NOTE: <<- Summary ->>
  * Every algorithm of the "Algos" tab described as data, so the panel can group,
@@ -46,7 +55,11 @@ export type AlgoId =
   | "diameter"
   | "width"
   | "minrect"
-  | "enclosing";
+  | "enclosing"
+  | "circleLine"
+  | "circleCircle"
+  | "pointTangents"
+  | "commonTangents";
 export type GroupId = "hulls" | "pairs" | "polygon" | "calipers" | "circles";
 
 export const GROUPS: { id: GroupId; name: string }[] = [
@@ -97,6 +110,8 @@ export interface AlgoEntry {
 const fmt = (v: number) => formatNumber(v, 6);
 const pt = (p: Point) => `(${formatNumber(p.x, 4)}, ${formatNumber(p.y, 4)})`;
 const MAX_LISTED = 30;
+const MAX_CIRCLES = 300; // all pairs are tried
+const MAX_CIRCLE_PAIRS = 20000;
 const NEEDS_POLY = "Needs a polygon (G ...) or at least 3 points";
 const POINTS_NOTE = "no polygon in the input: the points, in order, are read as one polygon";
 
@@ -548,6 +563,145 @@ export const ALGOS: AlgoEntry[] = [
         `${on.length} ${on.length === 1 ? "point" : "points"} on the circle`,
       ];
       return { overlay, title: `r=${fmt(k.r)}`, lines };
+    },
+  },
+  {
+    id: "circleLine",
+    group: "circles",
+    name: "Circle & line intersections",
+    keywords: ["circle", "line", "ray", "segment", "intersect", "secant", "tangent", "cross"],
+    gate: (s) =>
+      circlesOf(s).length < 1 || straightsOf(s).length < 1
+        ? "Needs a circle (C ...) and a line, ray or segment"
+        : undefined,
+    run: (scene) => {
+      const circles = circlesOf(scene);
+      const straights = straightsOf(scene);
+      if (circles.length * straights.length > MAX_CIRCLE_PAIRS) {
+        return {
+          overlay: emptyOverlay(),
+          title: "too many",
+          lines: [`${circles.length} circles x ${straights.length} lines; the limit is ${MAX_CIRCLE_PAIRS} pairs`],
+        };
+      }
+      const overlay = emptyOverlay();
+      const lines: string[] = [];
+      let points = 0;
+      let tangents = 0;
+      for (const k of circles) {
+        for (const l of straights) {
+          const hit = circleLine(k, l);
+          if (hit.points.length === 0) continue;
+          points += hit.points.length;
+          if (hit.tangent) tangents++;
+          for (const p of hit.points) overlay.points.push({ p, color: hit.tangent ? "good" : "bad" });
+          if (lines.length < MAX_LISTED) {
+            lines.push(
+              `line ${k.line + 1} x line ${l.line + 1}: ${hit.tangent ? "tangent at" : hit.points.length === 1 ? "1 point" : "2 points"} ${hit.points.map(pt).join(", ")}`,
+            );
+          }
+        }
+      }
+      lines.unshift(`${points} ${points === 1 ? "point" : "points"}, ${tangents} tangent`);
+      return { overlay, title: `${points} pts`, lines };
+    },
+  },
+  {
+    id: "circleCircle",
+    group: "circles",
+    name: "Circle & circle intersections",
+    keywords: ["circle", "circles", "intersect", "overlap", "tangent", "touch", "radical"],
+    gate: (s) => (circlesOf(s).length < 2 ? "Needs at least 2 circles (C ...)" : undefined),
+    run: (scene) => {
+      const circles = circlesOf(scene);
+      if (circles.length > MAX_CIRCLES) {
+        return {
+          overlay: emptyOverlay(),
+          title: "too many",
+          lines: [`${circles.length} circles; the limit is ${MAX_CIRCLES}`],
+        };
+      }
+      const overlay = emptyOverlay();
+      const lines: string[] = [];
+      let points = 0;
+      const counts: Record<string, number> = {};
+      const words: Record<string, string> = {
+        same: "the same circle",
+        apart: "apart",
+        "touch-outside": "touch outside",
+        cross: "cross",
+        "touch-inside": "touch inside",
+        inside: "one inside the other",
+      };
+      for (let i = 0; i < circles.length; i++) {
+        for (let j = i + 1; j < circles.length; j++) {
+          const hit = circleCircle(circles[i], circles[j]);
+          counts[hit.relation] = (counts[hit.relation] ?? 0) + 1;
+          points += hit.points.length;
+          for (const p of hit.points) {
+            overlay.points.push({ p, color: hit.relation === "cross" ? "bad" : "good" });
+          }
+          if (hit.relation !== "apart" && hit.relation !== "inside" && lines.length < MAX_LISTED) {
+            const where = hit.points.length > 0 ? ` at ${hit.points.map(pt).join(", ")}` : "";
+            lines.push(`line ${circles[i].line + 1} and line ${circles[j].line + 1}: ${words[hit.relation]}${where}`);
+          }
+        }
+      }
+      const summary = Object.entries(counts).map(([k, n]) => `${n} ${words[k]}`);
+      lines.unshift(`${points} ${points === 1 ? "point" : "points"}`, ...summary);
+      return { overlay, title: `${points} pts`, lines };
+    },
+  },
+  {
+    id: "pointTangents",
+    group: "circles",
+    name: "Tangents from points",
+    keywords: ["tangent", "point", "circle", "touch", "outside"],
+    gate: (s) =>
+      circlesOf(s).length < 1
+        ? "Needs a circle (C ...)"
+        : pointsOf(s).length < 1
+          ? "Needs at least one point"
+          : undefined,
+    run: (scene) => {
+      const k = circlesOf(scene)[0];
+      const overlay = emptyOverlay();
+      overlay.circles.push({ c: k.c, r: k.r, color: "muted" });
+      const lines = [`to the first circle (line ${k.line + 1})`];
+      let count = 0;
+      for (const p of pointsOf(scene)) {
+        const ts = tangentsFromPoint(p, k);
+        count += ts.length;
+        for (const t of ts) {
+          overlay.segments.push({ a: t.from, b: t.to, color: "accent" });
+          overlay.points.push({ p: t.to, color: "good", bare: true, label: "·" });
+        }
+        if (lines.length <= MAX_LISTED) {
+          lines.push(`${pt(p)}: ${ts.length === 0 ? "inside, none" : ts.length === 1 ? "on the circle, 1" : "2"}`);
+        }
+      }
+      return { overlay, title: `${count} tangents`, lines };
+    },
+  },
+  {
+    id: "commonTangents",
+    group: "circles",
+    name: "Common tangents",
+    keywords: ["tangent", "common", "circles", "outer", "inner", "external", "internal"],
+    gate: (s) => (circlesOf(s).length < 2 ? "Needs at least 2 circles (C ...)" : undefined),
+    run: (scene) => {
+      const [a, b] = circlesOf(scene);
+      const ts = commonTangents(a, b);
+      const overlay = emptyOverlay();
+      overlay.circles.push({ c: a.c, r: a.r, color: "muted" }, { c: b.c, r: b.r, color: "muted" });
+      for (const t of ts) {
+        overlay.segments.push({ a: t.from, b: t.to, color: "accent" });
+        overlay.points.push({ p: t.from, color: "good", bare: true, label: "·" });
+        overlay.points.push({ p: t.to, color: "good", bare: true, label: "·" });
+      }
+      const lines = [`of the first two circles (lines ${a.line + 1} and ${b.line + 1})`];
+      lines.push(ts.length === 0 ? "none: one circle is inside the other" : `${ts.length} common tangents`);
+      return { overlay, title: `${ts.length} tangents`, lines };
     },
   },
 ];

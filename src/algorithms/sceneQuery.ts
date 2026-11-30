@@ -36,3 +36,36 @@ export const polygonsOrPoints = (scene: Scene): Point[][] => {
 
 export const pointsActAsPolygon = (scene: Scene): boolean =>
   polygonsOf(scene).length === 0 && pointsOf(scene).length >= 3;
+
+export interface CircleRef {
+  c: Point;
+  r: number;
+  line: number;
+}
+
+export const circlesOf = (scene: Scene): CircleRef[] =>
+  scene.shapes.flatMap((s) =>
+    s.kind === "circle" ? [{ c: { x: s.c.x, y: s.c.y }, r: s.r, line: s.line }] : [],
+  );
+
+export interface LineRef {
+  kind: "line" | "ray" | "segment";
+  a: Point;
+  b: Point;
+  line: number;
+}
+
+/* NOTE: lines, rays and segments: everything that is a straight stretch */
+export const straightsOf = (scene: Scene): LineRef[] =>
+  scene.shapes.flatMap((s) =>
+    s.kind === "line" || s.kind === "ray" || s.kind === "segment"
+      ? [
+          {
+            kind: s.kind,
+            a: { x: s.a.x, y: s.a.y },
+            b: { x: s.b.x, y: s.b.y },
+            line: s.line,
+          },
+        ]
+      : [],
+  );

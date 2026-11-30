@@ -74,4 +74,23 @@ export const algoInfo: Record<AlgoId, string> = {
     "it, by Welzl's randomised algorithm in expected O(n). The shuffle uses a " +
     "fixed seed, so the picture never changes between draws. The points that " +
     "hold the circle (2 or 3) are marked green. The title shows the radius r.",
+  circleLine:
+    "Every point where a circle (C ...) meets a line (L), a ray (R) or a segment " +
+    "(S): a ray or segment only counts where it really is. Crossings are ringed " +
+    "red, a tangent (the line only touches) is ringed green. Whole numbers are " +
+    "decided exactly. The title shows the number of points.",
+  circleCircle:
+    "Every pair of circles: whether they are apart, touch outside, cross, touch " +
+    "inside, lie one inside the other, or are the same circle. Crossings are " +
+    "ringed red and touching points green. Whole numbers are decided exactly. " +
+    "Limited to 300 circles (all pairs are tried).",
+  pointTangents:
+    "The tangent lines from every point to the first circle, drawn as segments " +
+    "from the point to the touching point. A point outside has 2, a point on the " +
+    "circle has 1 (itself), a point inside has none.",
+  commonTangents:
+    "The common tangent lines of the first two circles, drawn between their " +
+    "touching points: 4 when the circles are apart, 3 when they touch outside, " +
+    "2 when they cross, 1 when they touch inside, none when one lies inside the " +
+    "other.",
 };
