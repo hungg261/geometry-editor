@@ -12,16 +12,21 @@ import { triangulate } from "./triangulate";
  * every other shape is written unchanged.
  */
 
-type Out =
+/* NOTE: what can be written: the shapes of a scene, or new ones that never had
+ * a place in the text (plain coordinates, no source reference) */
+export type Out =
   | Shape
   | { kind: "points"; pts: Point[] }
-  | { kind: "polygon-out"; pts: Point[] };
+  | { kind: "polygon-out"; pts: Point[] }
+  | { kind: "pt"; p: Point; label?: string }
+  | { kind: "seg" | "ln" | "ry"; a: Point; b: Point; label?: string }
+  | { kind: "circ"; c: Point; r: number; label?: string };
 
 const f = (v: number) => formatNumber(v, 6);
 const xy = (p: Point) => `${f(p.x)} ${f(p.y)}`;
 const tail = (label?: string) => (label ? ` ${label}` : "");
 
-function write(items: Out[]): string {
+export function write(items: Out[]): string {
   const lines: string[] = [];
   for (const it of items) {
     switch (it.kind) {
@@ -30,6 +35,21 @@ function write(items: Out[]): string {
         break;
       case "polygon-out":
         lines.push(`G ${it.pts.map(xy).join(" ")}`);
+        break;
+      case "pt":
+        lines.push(it.label ? `P ${xy(it.p)}${tail(it.label)}` : xy(it.p));
+        break;
+      case "seg":
+        lines.push(`S ${xy(it.a)} ${xy(it.b)}${tail(it.label)}`);
+        break;
+      case "ln":
+        lines.push(`L ${xy(it.a)} ${xy(it.b)}${tail(it.label)}`);
+        break;
+      case "ry":
+        lines.push(`R ${xy(it.a)} ${xy(it.b)}${tail(it.label)}`);
+        break;
+      case "circ":
+        lines.push(`C ${xy(it.c)} ${f(it.r)}${tail(it.label)}`);
         break;
       case "point":
         lines.push(it.label ? `P ${xy(it.p)}${tail(it.label)}` : xy(it.p));

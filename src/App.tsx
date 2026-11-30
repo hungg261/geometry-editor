@@ -14,6 +14,7 @@ import CornerBar from "./components/CornerBar";
 import ExportScreen from "./components/ExportScreen";
 import ImageScreen, { ImageFormat } from "./components/ImageScreen";
 import ImportScreen from "./components/ImportScreen";
+import BuildScreen from "./components/BuildScreen";
 import InitScreen from "./components/InitScreen";
 import RandomScreen, { Target } from "./components/RandomScreen";
 import InputPanel from "./components/InputPanel";
@@ -56,7 +57,7 @@ import {
 } from "./state/workspace";
 import { Point, Scene, SrcRef } from "./types";
 
-type Modal = "share" | "import" | "export" | "image" | "init" | "random" | null;
+type Modal = "share" | "import" | "export" | "image" | "init" | "random" | "build" | null;
 
 const COLUMN =
   "flex w-full flex-col space-y-3 lg:order-none lg:w-1/4 lg:overflow-y-auto lg:pr-1 xl:w-1/5 thin-scrollbar [&>*]:shrink-0";
@@ -273,6 +274,7 @@ function App() {
           shapeCount={scene.shapes.length}
           onEdit={(t) => d.edit(t)}
           onClear={() => d.set("")}
+          onBuild={() => setModal("build")}
           onRandom={quickRandom}
           onRandomSettings={() => {
             setRandomNotice("");
@@ -357,6 +359,15 @@ function App() {
       </div>
 
       {modal === "init" && <InitScreen settings={settings} onPick={startFrom} onClose={close} />}
+      {modal === "build" && (
+        <BuildScreen
+          scene={scene}
+          settings={settings}
+          onCreate={(t) => startFrom(t, "new")}
+          onReplace={(t) => startFrom(t, "this")}
+          onClose={close}
+        />
+      )}
       {modal === "random" && <RandomScreen onGenerate={startFrom} onClose={close} notice={randomNotice} />}
       {modal === "share" && <ShareScreen getData={getShareData} onClose={close} />}
       {modal === "import" && <ImportScreen onImport={applyData} onClose={close} />}

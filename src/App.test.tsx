@@ -341,3 +341,34 @@ describe("quick Random and its gear", () => {
     expect(box().value).toBe(before);
   });
 });
+
+describe("Build…", () => {
+  const NLX = String.fromCharCode(10);
+  it("is beside Clear under the input box and opens the dialog", () => {
+    render(<App />);
+    fireEvent.click(button("Build…"));
+    expect(screen.getByRole("dialog", { name: "Build from…" })).toBeTruthy();
+  });
+
+  it("Open in new tab makes a tab with the result and leaves the first alone", () => {
+    render(<App />);
+    const first = box().value;
+    fireEvent.click(button("Build…"));
+    fireEvent.click(screen.getByRole("button", { name: "Open in new tab" }));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+    expect(box().value).toMatch(/^G /);
+    fireEvent.click(screen.getByRole("tab", { name: /#1$/ }));
+    expect(box().value).toBe(first);
+  });
+
+  it("Replace this tab changes the text and Undo brings it back", () => {
+    render(<App />);
+    fireEvent.change(box(), { target: { value: ["0 0", "4 0", "4 4"].join(NLX) } });
+    fireEvent.click(button("Build…"));
+    fireEvent.change(screen.getByLabelText("Transformation"), { target: { value: "mirrorX" } });
+    fireEvent.click(screen.getByRole("button", { name: "Replace this tab" }));
+    expect(box().value).toBe(["0 0", "4 -0".replace("-0", "0"), "4 -4"].join(NLX));
+    fireEvent.click(button("Undo"));
+    expect(box().value).toBe(["0 0", "4 0", "4 4"].join(NLX));
+  });
+});
