@@ -2,13 +2,18 @@ import { Overlay, OverlayColor, Point, Scene, Shape } from "../types";
 import { Settings, Theme } from "../state/settings";
 import { formatNumber } from "../input/serializeInput";
 import { VertexHit } from "./hitTest";
+import { CanvasRenderer, Renderer } from "./renderer";
 import { Viewport, niceStep, toScreen, toWorld } from "./viewport";
 import { shapeVertices } from "../geometry/shapes";
 
 /* NOTE: <<- Summary ->>
- * Draws a Scene (and an algorithm Overlay) on a 2D canvas context. Works in
- * CSS pixels; the caller sets the device-pixel-ratio transform. Colours are
- * plain strings here because a canvas cannot read Tailwind classes.
+ * `renderScene` decides what a Scene (and an algorithm Overlay) looks like and
+ * draws it through a Renderer, so the live canvas, the PNG and the SVG all
+ * come from this one function. Works in CSS pixels. Colours are plain strings
+ * here because a canvas cannot read Tailwind classes.
+ *
+ * Painting order: background, grid, shapes (each with its label), overlay
+ * (polygons, circles, segments, points), vertex dots, hover.
  */
 
 export interface Palette {
@@ -68,9 +73,24 @@ export interface RenderOptions {
 }
 
 const overlayColor = (c: OverlayColor, p: Palette): string => p[c];
+const DASH = [6, 5];
 
+/* NOTE: the live canvas and the PNG: paint on a 2D context */
 export function drawScene(
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  vp: Viewport,
+  scene: Scene,
+  opts: RenderOptions,
+): void {
+  ctx.save();
+  renderScene(new CanvasRenderer(ctx, w, h, opts.settings.fontSize), w, h, vp, scene, opts);
+  ctx.restore();
+}
+
+export function renderScene(
+  r: Renderer,
   w: number,
   h: number,
   vp: Viewport,
@@ -81,39 +101,25 @@ export function drawScene(
   const pal = PALETTES[settings.theme];
   const px = (p: Point) => toScreen(vp, w, h, p);
 
-  ctx.save();
-  if (!opts.transparent) {
-    ctx.fillStyle = pal.bg;
-    ctx.fillRect(0, 0, w, h);
-  }
-  ctx.font = `${settings.fontSize}px "Jetbrains Mono", monospace`;
-  ctx.textBaseline = "alphabetic";
+  if (!opts.transparent) r.background(pal.bg);
+  if (settings.showGrid || settings.showAxes) drawGrid(r, w, h, vp, pal, settings);
 
-  if (settings.showGrid || settings.showAxes) drawGrid(ctx, w, h, vp, pal, settings);
-
-  for (const shape of scene.shapes) drawShape(ctx, shape, px, w, h, pal, settings);
-  if (opts.overlay) drawOverlay(ctx, opts.overlay, px, pal, settings);
-  drawVertices(ctx, scene, px, pal, settings);
+  for (const shape of scene.shapes) drawShape(r, shape, px, vp.scale, w, h, pal, settings);
+  if (opts.overlay) drawOverlay(r, opts.overlay, px, vp.scale, pal, settings);
+  drawVertices(r, scene, px, pal, settings);
 
   const hv = opts.hover;
-  if (hv) {
-    const shape = scene.shapes[hv.shape];
-    const v = shape ? shapeVertices(shape)[hv.vertex] : undefined;
-    if (v) {
-      const s = px(v);
-      ctx.strokeStyle = pal.hover;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, settings.pointRadius + 4, 0, Math.PI * 2);
-      ctx.stroke();
-      drawTag(ctx, `(${formatNumber(v.x, 4)}, ${formatNumber(v.y, 4)})`, s, pal, settings);
-    }
+  const shape = hv ? scene.shapes[hv.shape] : undefined;
+  const v = hv && shape ? shapeVertices(shape)[hv.vertex] : undefined;
+  if (v) {
+    const s = px(v);
+    r.circle(s, settings.pointRadius + 4, { stroke: pal.hover, width: 2 });
+    drawTag(r, `(${formatNumber(v.x, 4)}, ${formatNumber(v.y, 4)})`, s, pal, settings);
   }
-  ctx.restore();
 }
 
 function drawGrid(
-  ctx: CanvasRenderingContext2D,
+  r: Renderer,
   w: number,
   h: number,
   vp: Viewport,
@@ -128,58 +134,43 @@ function drawGrid(
   const ky0 = Math.ceil(br.y / step);
   const ky1 = Math.floor(tl.y / step);
   const o = toScreen(vp, w, h, { x: 0, y: 0 });
-  const labelX = Math.min(h - 4, Math.max(settings.fontSize + 2, o.y + settings.fontSize + 2));
-  const labelY = Math.min(w - 4, Math.max(4, o.x + 4));
-
-  ctx.lineWidth = 1;
-  ctx.fillStyle = pal.gridLabel;
+  // NOTE: where the numbers sit: below the x axis and right of the y axis,
+  // kept inside the picture when an axis is off screen
+  const numbersY = Math.min(h - 4, Math.max(settings.fontSize + 2, o.y + settings.fontSize + 2));
+  const numbersX = Math.min(w - 4, Math.max(4, o.x + 4));
 
   if (settings.showGrid) {
-    ctx.strokeStyle = pal.grid;
-    ctx.beginPath();
+    const lines: [Point, Point][] = [];
     for (let k = kx0; k <= kx1; k++) {
       const x = Math.round(toScreen(vp, w, h, { x: k * step, y: 0 }).x) + 0.5;
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
+      lines.push([{ x, y: 0 }, { x, y: h }]);
     }
     for (let k = ky0; k <= ky1; k++) {
       const y = Math.round(toScreen(vp, w, h, { x: 0, y: k * step }).y) + 0.5;
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
+      lines.push([{ x: 0, y }, { x: w, y }]);
     }
-    ctx.stroke();
+    r.lines(lines, { stroke: pal.grid, width: 1 });
   }
 
   if (settings.showAxes) {
-    ctx.fillStyle = pal.gridLabel;
-    ctx.textAlign = "center";
     for (let k = kx0; k <= kx1; k++) {
       if (k === 0) continue;
       const sx = toScreen(vp, w, h, { x: k * step, y: 0 }).x;
-      ctx.fillText(formatNumber(k * step, 6), sx, labelX);
+      r.text(formatNumber(k * step, 6), { x: sx, y: numbersY }, { fill: pal.gridLabel, align: "center" });
     }
-    ctx.textAlign = "left";
     for (let k = ky0; k <= ky1; k++) {
       if (k === 0) continue;
       const sy = toScreen(vp, w, h, { x: 0, y: k * step }).y;
-      ctx.fillText(formatNumber(k * step, 6), labelY, sy - 3);
+      r.text(formatNumber(k * step, 6), { x: numbersX, y: sy - 3 }, { fill: pal.gridLabel });
     }
-    ctx.strokeStyle = pal.axis;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    if (o.y >= 0 && o.y <= h) {
-      ctx.moveTo(0, o.y);
-      ctx.lineTo(w, o.y);
-    }
-    if (o.x >= 0 && o.x <= w) {
-      ctx.moveTo(o.x, 0);
-      ctx.lineTo(o.x, h);
-    }
-    ctx.stroke();
+    const axes: [Point, Point][] = [];
+    if (o.y >= 0 && o.y <= h) axes.push([{ x: 0, y: o.y }, { x: w, y: o.y }]);
+    if (o.x >= 0 && o.x <= w) axes.push([{ x: o.x, y: 0 }, { x: o.x, y: h }]);
+    r.lines(axes, { stroke: pal.axis, width: 1.5 });
   }
 }
 
-/* NOTE: a screen-space ray that is long enough to leave the canvas */
+/* NOTE: a screen-space ray that is long enough to leave the picture */
 function farPoint(a: Point, b: Point, w: number, h: number): Point {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -189,83 +180,55 @@ function farPoint(a: Point, b: Point, w: number, h: number): Point {
 }
 
 function drawShape(
-  ctx: CanvasRenderingContext2D,
+  r: Renderer,
   shape: Shape,
   px: (p: Point) => Point,
+  scale: number,
   w: number,
   h: number,
   pal: Palette,
   settings: Settings,
 ): void {
-  ctx.lineWidth = settings.lineWidth;
-  ctx.strokeStyle = pal.shape;
-  ctx.fillStyle = pal.fill;
-  ctx.setLineDash([]);
+  const line = { stroke: pal.shape, width: settings.lineWidth };
+  const area = { ...line, fill: pal.fill };
 
   switch (shape.kind) {
     case "point":
       break;
-    case "segment": {
-      const a = px(shape.a);
-      const b = px(shape.b);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+    case "segment":
+      r.polyline([px(shape.a), px(shape.b)], false, line);
       break;
-    }
     case "line": {
       const a = px(shape.a);
       const b = px(shape.b);
-      const f = farPoint(a, b, w, h);
-      const g = farPoint(b, a, w, h);
-      ctx.beginPath();
-      ctx.moveTo(f.x, f.y);
-      ctx.lineTo(g.x, g.y);
-      ctx.stroke();
+      r.polyline([farPoint(a, b, w, h), farPoint(b, a, w, h)], false, line);
       break;
     }
     case "ray": {
       const a = px(shape.a);
-      const f = farPoint(a, px(shape.b), w, h);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(f.x, f.y);
-      ctx.stroke();
+      r.polyline([a, farPoint(a, px(shape.b), w, h)], false, line);
       break;
     }
-    case "polygon": {
-      ctx.beginPath();
-      shape.pts.forEach((p, i) => {
-        const s = px(p);
-        if (i === 0) ctx.moveTo(s.x, s.y);
-        else ctx.lineTo(s.x, s.y);
-      });
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+    case "polygon":
+      r.polyline(shape.pts.map(px), true, area);
       break;
-    }
-    case "circle": {
-      const c = px(shape.c);
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, shape.r * Math.abs(px({ x: 1, y: 0 }).x - px({ x: 0, y: 0 }).x), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+    case "circle":
+      r.circle(px(shape.c), shape.r * scale, area);
       break;
-    }
   }
 
   if (settings.showLabels && shape.label) {
     const anchor = px(shapeVertices(shape)[0]);
-    ctx.fillStyle = pal.text;
-    ctx.textAlign = "left";
-    ctx.fillText(shape.label, anchor.x + settings.pointRadius + 4, anchor.y - settings.pointRadius - 3);
+    r.text(
+      shape.label,
+      { x: anchor.x + settings.pointRadius + 4, y: anchor.y - settings.pointRadius - 3 },
+      { fill: pal.text },
+    );
   }
 }
 
 function drawVertices(
-  ctx: CanvasRenderingContext2D,
+  r: Renderer,
   scene: Scene,
   px: (p: Point) => Point,
   pal: Palette,
@@ -273,85 +236,73 @@ function drawVertices(
 ): void {
   for (const shape of scene.shapes) {
     const isPoint = shape.kind === "point";
-    const r = isPoint ? settings.pointRadius : Math.max(2, settings.pointRadius - 1.5);
-    ctx.fillStyle = isPoint ? pal.point : pal.shape;
+    const radius = isPoint ? settings.pointRadius : Math.max(2, settings.pointRadius - 1.5);
     for (const v of shapeVertices(shape)) {
-      const s = px(v);
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
-      ctx.fill();
+      r.circle(px(v), radius, { fill: isPoint ? pal.point : pal.shape });
     }
-    if (isPoint && settings.showCoords) {
-      const s = px(shape.p);
-      drawTag(ctx, `(${formatNumber(shape.p.x, 4)}, ${formatNumber(shape.p.y, 4)})`, s, pal, settings);
+    if (shape.kind === "point" && settings.showCoords) {
+      drawTag(r, `(${formatNumber(shape.p.x, 4)}, ${formatNumber(shape.p.y, 4)})`, px(shape.p), pal, settings);
     }
   }
 }
 
 function drawTag(
-  ctx: CanvasRenderingContext2D,
+  r: Renderer,
   text: string,
   at: Point,
   pal: Palette,
   settings: Settings,
 ): void {
-  ctx.fillStyle = pal.text;
-  ctx.textAlign = "left";
-  ctx.fillText(text, at.x + settings.pointRadius + 5, at.y + settings.fontSize + 2);
+  r.text(
+    text,
+    { x: at.x + settings.pointRadius + 5, y: at.y + settings.fontSize + 2 },
+    { fill: pal.text },
+  );
 }
 
 function drawOverlay(
-  ctx: CanvasRenderingContext2D,
+  r: Renderer,
   overlay: Overlay,
   px: (p: Point) => Point,
+  scale: number,
   pal: Palette,
   settings: Settings,
 ): void {
+  const width = settings.lineWidth + 1;
+
   for (const poly of overlay.polygons) {
-    if (poly.pts.length === 0) continue;
-    ctx.strokeStyle = overlayColor(poly.color, pal);
-    ctx.fillStyle = overlayColor(poly.color, pal);
-    ctx.lineWidth = settings.lineWidth + 1;
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    poly.pts.forEach((p, i) => {
-      const s = px(p);
-      if (i === 0) ctx.moveTo(s.x, s.y);
-      else ctx.lineTo(s.x, s.y);
+    const color = overlayColor(poly.color, pal);
+    r.polyline(poly.pts.map(px), poly.pts.length > 2, {
+      stroke: color,
+      width,
+      fill: poly.fill ? color : undefined,
+      fillAlpha: 0.15,
     });
-    if (poly.pts.length > 2) ctx.closePath();
-    if (poly.fill) {
-      ctx.globalAlpha = 0.15;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-    ctx.stroke();
+  }
+  for (const c of overlay.circles) {
+    r.circle(px(c.c), c.r * scale, {
+      stroke: overlayColor(c.color, pal),
+      width,
+      dash: c.dashed ? DASH : undefined,
+    });
   }
   for (const seg of overlay.segments) {
-    const a = px(seg.a);
-    const b = px(seg.b);
-    ctx.strokeStyle = overlayColor(seg.color, pal);
-    ctx.lineWidth = settings.lineWidth + 1;
-    ctx.setLineDash(seg.dashed ? [6, 5] : []);
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
+    r.polyline([px(seg.a), px(seg.b)], false, {
+      stroke: overlayColor(seg.color, pal),
+      width,
+      dash: seg.dashed ? DASH : undefined,
+    });
   }
-  ctx.setLineDash([]);
   for (const pt of overlay.points) {
     const s = px(pt.p);
-    ctx.strokeStyle = overlayColor(pt.color, pal);
-    ctx.lineWidth = 2;
-    if (!pt.bare) {
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, settings.pointRadius + 3, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    const color = overlayColor(pt.color, pal);
+    if (!pt.bare) r.circle(s, settings.pointRadius + 3, { stroke: color, width: 2 });
     if (pt.label) {
-      ctx.fillStyle = overlayColor(pt.color, pal);
-      ctx.textAlign = "left";
-      ctx.fillText(pt.label, s.x + settings.pointRadius + 6, s.y - settings.pointRadius - 4);
+      r.text(
+        pt.label,
+        { x: s.x + settings.pointRadius + 6, y: s.y - settings.pointRadius - 4 },
+        { fill: color },
+      );
     }
   }
 }

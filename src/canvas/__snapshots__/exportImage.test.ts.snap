@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`toSvg snapshot > a segment, a labelled point, a circle and an overlay 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300" font-family="'JetBrains Mono', monospace" font-size="12">
+<rect width="400" height="300" fill="#fafafa"/>
+<line x1="200" y1="150" x2="280" y2="70" fill="none" stroke="#005099" stroke-width="2"/>
+<text x="208" y="143" fill="#2e2e2e" text-anchor="start">a</text>
+<text x="248" y="103" fill="#2e2e2e" text-anchor="start">pt</text>
+<circle cx="200" cy="150" r="40" fill="rgba(112,166,248,0.22)" stroke="#005099" stroke-width="2"/>
+<polygon points="200,150 240,150 200,110" fill="#6200a9" fill-opacity="0.15" stroke="#6200a9" stroke-width="3"/>
+<circle cx="200" cy="150" r="80" fill="none" stroke="#148f00" stroke-width="3" stroke-dasharray="6 5"/>
+<circle cx="240" cy="110" r="7" fill="none" stroke="#99001c" stroke-width="2"/>
+<text x="250" y="102" fill="#99001c" text-anchor="start">k=1</text>
+<circle cx="200" cy="150" r="2.5" fill="#005099"/>
+<circle cx="280" cy="70" r="2.5" fill="#005099"/>
+<circle cx="240" cy="110" r="4" fill="#993a00"/>
+<circle cx="200" cy="150" r="2.5" fill="#005099"/>
+</svg>"
+`;
+
+exports[`toSvg snapshot > with grid and axes in the dark theme 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120" font-family="'JetBrains Mono', monospace" font-size="12">
+<rect width="200" height="120" fill="#242424"/>
+<path d="M20.5 0L20.5 120M100.5 0L100.5 120M180.5 0L180.5 120M0 60.5L200 60.5" fill="none" stroke="#333333" stroke-width="1"/>
+<text x="20" y="74" fill="#7a7a7a" text-anchor="middle">-2</text>
+<text x="180" y="74" fill="#7a7a7a" text-anchor="middle">2</text>
+<path d="M0 60L200 60M100 0L100 120" fill="none" stroke="#7a7a7a" stroke-width="1.5"/>
+<circle cx="140" cy="20" r="4" fill="#f7a26e"/>
+</svg>"
+`;
