@@ -47,7 +47,34 @@ The keyword letter is not case sensitive. A bad line is reported as
 drawn. If an `n` / `G n` block has a bad or missing line, the error is put on
 the header line and the block stops at the bad line.
 
-**Init** at the top of the left column opens a menu of a few small sample inputs, and **Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors.
+**Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors. **Init** and **Random** at the top of the left column start a case for you (below).
+
+## Init and Random
+
+**Init** opens a dialog with ten small samples, each with a picture drawn by the same code as the canvas
+(it follows the theme) and a note on which algorithms it suits. Click one to load it.
+
+**Random** makes a test case from a configuration and a **Seed**: the same settings and seed always give the
+same text, and **New seed** picks another. The last configuration is remembered in the browser.
+
+| Kind | Makes |
+| --- | --- |
+| **Points** | Random points in the box; **All points different** can be turned off |
+| **Convex polygon** | A convex polygon with exactly this many corners (it says so if the box is too small for that many) |
+| **Simple polygon** | A polygon whose edges never cross |
+| **Segments** | Random segments; **No two segments meet** places them without crossings |
+| **Circles** | Random circles with a radius range |
+| **Collinear points** | Different whole-number points on one line |
+| **Grid** | Points on a regular lattice |
+| **Clusters** | Points in 3 tight groups |
+| **Many duplicates** | Points of which about two thirds repeat |
+
+The box is **Min x / Max x / Min y / Max y**, **Decimals** (0 to 6) gives whole numbers or decimals, and
+**Layout** chooses between a count line first (`n`, or `G n` for a polygon) and one shape per line. Both
+dialogs can put the result into **This tab** or **A new tab**, always as one **Undo** step. A wrong value is
+named under the fields and disables **Generate**; coordinates above 4.7·10⁷ get a warning (exact arithmetic
+stops being guaranteed), and above 10⁹ they are refused. Limits: 10000 points, 2000 segments, circles or
+polygon corners (1000 for a convex polygon).
 
 ## Tabs
 
@@ -276,6 +303,7 @@ any static host serving `dist/` will do.
 | `src/geometry/` | Vector maths with exact orientation tests, shape helpers |
 | `src/algorithms/` | The algorithms, `algoRegistry.ts` (data for the panel) and `algoInfo.ts` (help text) |
 | `src/canvas/` | Viewport maths, hit testing, and rendering: `renderScene` draws through a `Renderer`, with one back end for the canvas / PNG and one for SVG, so they cannot drift apart |
+| `src/random/` | The seeded generator for the Random dialog and its saved configuration |
 | `src/state/` | Undo history, the workspace (tabs) and its undo document, settings, share links |
 | `src/components/` | Panels and dialogs |
 

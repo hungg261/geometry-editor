@@ -237,3 +237,37 @@ describe("tabs", () => {
     expect(out.value).toBe("2\n2\n1 1\n2 2\n1\n3 3");
   });
 });
+
+describe("Init and Random", () => {
+  it("Random generates into this tab as one undo step", () => {
+    render(<App />);
+    const before = box().value;
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    expect(box().value).not.toBe(before);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(button("Undo"));
+    expect(box().value).toBe(before);
+  });
+
+  it("Random into a new tab adds a tab and keeps the first", () => {
+    render(<App />);
+    const before = box().value;
+    fireEvent.click(button("Random"));
+    fireEvent.click(screen.getByRole("radio", { name: "A new tab" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+    expect(box().value).not.toBe(before);
+    fireEvent.click(screen.getByRole("tab", { name: /#1$/ }));
+    expect(box().value).toBe(before);
+  });
+
+  it("Init into a new tab does the same", () => {
+    render(<App />);
+    fireEvent.click(button("Init: load a sample"));
+    fireEvent.click(screen.getByRole("radio", { name: "A new tab" }));
+    fireEvent.click(screen.getByText("Segments"));
+    expect(screen.getAllByRole("tab", { name: /^#/ })).toHaveLength(2);
+    expect(box().value).toBe(EXAMPLES.find((e) => e.name === "Segments")!.text);
+  });
+});
