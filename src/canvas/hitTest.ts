@@ -54,7 +54,7 @@ export function hitGhost(
 
 /* NOTE: distance from p to the segment ab, or to the whole line / the ray from
  * a (screen pixels) */
-function distToStretch(p: Point, a: Point, b: Point, kind: "segment" | "line" | "ray"): number {
+export function distToStretch(p: Point, a: Point, b: Point, kind: "segment" | "line" | "ray"): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len2 = dx * dx + dy * dy;

@@ -1,6 +1,9 @@
 import Popover from "./Popover";
 
 export const REPO_URL = "https://github.com/hungg261/geometry-editor";
+export const AUTHOR_URL = "https://github.com/hungg261";
+export const GRAPH_EDITOR_URL = "https://github.com/hungg261/another_graph_editor";
+export const ORIGINAL_URL = "https://github.com/anAcc22/another_graph_editor";
 
 interface Props {
   onShare: () => void;
@@ -35,22 +38,19 @@ function CornerBar({ onShare }: Props) {
         openClass="!border-border-hover"
         panelClass="w-80 max-w-[90vw] max-h-[70vh] overflow-y-auto px-3 py-2 text-xs space-y-2"
       >
-        <h4 className="font-semibold text-sm">Tips</h4>
-        <p>
-          Drag a vertex to move it, drag empty space to pan, use the wheel to
-          zoom. Hold Alt while dragging to leave the integer grid. Ctrl+Z and
-          Ctrl+Y undo and redo.
-        </p>
         <h4 className="font-semibold text-sm">Credits</h4>
         <p>
-          Geometry Editor is the sister project of{" "}
-          <a
-            className="underline"
-            href="https://github.com/anAcc22/another_graph_editor"
-            target="_blank"
-            rel="noreferrer"
-          >
+          Geometry Editor is made by{" "}
+          <a className="underline" href={AUTHOR_URL} target="_blank" rel="noreferrer">
+            hungg261
+          </a>
+          . It is the sister project of{" "}
+          <a className="underline" href={GRAPH_EDITOR_URL} target="_blank" rel="noreferrer">
             graph_editor
+          </a>
+          , hungg261&apos;s personal fork of{" "}
+          <a className="underline" href={ORIGINAL_URL} target="_blank" rel="noreferrer">
+            another_graph_editor
           </a>{" "}
           by anAcc22, whose look, undo history and share-link idea it follows.
         </p>

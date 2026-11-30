@@ -10,16 +10,18 @@ import {
   exportTabs,
 } from "../input/exportInput";
 import { copyText, downloadText } from "../state/browser";
+import { ShareData, encodeShare } from "../state/shareState";
 import { BTN_CLEAR, BTN_GREEN, INPUT, TEXTAREA } from "./styles";
 import { Chips } from "./ui";
 
 interface Props {
   scene: Scene; // the active tab
   scenes?: Scene[]; // every tab, in order
+  getShare?: () => ShareData; // what a share code of this workspace holds (the tabs)
   onClose: () => void;
 }
 
-function ExportScreen({ scene, scenes = [scene], onClose }: Props) {
+function ExportScreen({ scene, scenes = [scene], getShare, onClose }: Props) {
   const many = scenes.length > 1;
   const [scope, setScope] = useState<"this" | "all">(many ? "all" : "this");
   const [format, setFormat] = useState<ExportFormat>("points");
@@ -83,6 +85,23 @@ function ExportScreen({ scene, scenes = [scene], onClose }: Props) {
         onFocus={(e) => e.currentTarget.select()}
         className={`${TEXTAREA} h-40 border-border`}
       />
+      {getShare && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-light text-border-hover">
+            Or copy a share code of {scenes.length > 1 ? "all the tabs" : "this tab"}: Import takes it back.
+          </p>
+          <button
+            className={BTN_CLEAR}
+            onClick={async () => {
+              const code = await encodeShare(getShare());
+              setNote((await copyText(code)) ? "Share code copied" : "Could not copy: use Share instead");
+              setTimeout(() => setNote(""), 2500);
+            }}
+          >
+            Copy share code
+          </button>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <span className="text-xs font-light text-border-hover" role="status">
           {note}

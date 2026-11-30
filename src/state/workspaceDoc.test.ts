@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceDoc } from "./workspaceDoc";
 import { activeTab, makeWorkspace, addTab, removeTab, duplicateTab, texts } from "./workspace";
+import { NO_DRAWINGS, addStroke } from "./drawings";
 import { resetHistory } from "./history";
 
 let seen: string[];
@@ -179,5 +180,49 @@ describe("WorkspaceDoc tabs", () => {
   it("duplicate copies the text right after the source", () => {
     doc.replace(duplicateTab(doc.workspace, doc.workspace.active));
     expect(texts(doc.workspace)).toEqual(["a", "a"]);
+  });
+});
+
+describe("WorkspaceDoc drawings", () => {
+  const stroke = { pts: [0, 0, 1, 1], color: "red" as const, width: 3, alpha: 1 };
+
+  it("drawing is one undoable step; undo and redo restore it", () => {
+    doc.setDrawings(addStroke(doc.workspace.drawings, stroke));
+    expect(doc.workspace.drawings.strokes).toHaveLength(1);
+    doc.undo();
+    expect(doc.workspace.drawings.strokes).toHaveLength(0);
+    doc.redo();
+    expect(doc.workspace.drawings.strokes).toHaveLength(1);
+  });
+
+  it("drawings are shared by every tab and survive adding, typing, switching", () => {
+    doc.setDrawings(addStroke(doc.workspace.drawings, stroke));
+    doc.replace(addTab(doc.workspace, "b"));
+    expect(doc.workspace.drawings.strokes).toHaveLength(1);
+    doc.edit("b2");
+    doc.select(doc.workspace.tabs[0].id);
+    expect(doc.workspace.drawings.strokes).toHaveLength(1);
+  });
+
+  it("undoing the text does not lose the drawing and the other way round", () => {
+    doc.edit("typed");
+    doc.commit();
+    doc.setDrawings(addStroke(doc.workspace.drawings, stroke));
+    doc.undo();
+    expect(doc.text).toBe("typed");
+    expect(doc.workspace.drawings.strokes).toHaveLength(0);
+    doc.undo();
+    expect(doc.text).toBe("a");
+  });
+
+  it("clearing and an unchanged drawings object are handled", () => {
+    doc.setDrawings(addStroke(doc.workspace.drawings, stroke));
+    doc.setDrawings(NO_DRAWINGS);
+    expect(doc.workspace.drawings.strokes).toHaveLength(0);
+    doc.undo();
+    expect(doc.workspace.drawings.strokes).toHaveLength(1);
+    const before = doc.canUndo;
+    doc.setDrawings(doc.workspace.drawings);
+    expect(doc.canUndo).toBe(before);
   });
 });

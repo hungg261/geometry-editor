@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
+import { NO_DRAWINGS, addStroke } from "./drawings";
 import {
   MAX_TABS,
   Workspace,
@@ -102,5 +103,27 @@ describe("sameContent", () => {
     expect(sameContent(ws, selectTab(ws, ws.tabs[1].id))).toBe(true);
     expect(sameContent(ws, setActiveText(ws, "x"))).toBe(false);
     expect(sameContent(ws, addTab(ws))).toBe(false);
+  });
+});
+
+describe("drawings in the workspace", () => {
+  const d = addStroke(NO_DRAWINGS, { pts: [0, 0, 1, 1], color: "red", width: 2, alpha: 1 });
+  it("a new workspace has none, or the ones given", () => {
+    expect(makeWorkspace(["a"]).drawings).toBe(NO_DRAWINGS);
+    expect(makeWorkspace(["a"], 0, d).drawings).toBe(d);
+  });
+  it("tab operations keep them", () => {
+    const ws = makeWorkspace(["a", "b"], 0, d);
+    expect(addTab(ws).drawings).toBe(d);
+    expect(duplicateTab(ws, ws.active).drawings).toBe(d);
+    expect(removeTab(ws, ws.tabs[1].id).drawings).toBe(d);
+    expect(removeTab(ws, ws.active).drawings).toBe(d);
+    expect(setActiveText(ws, "x").drawings).toBe(d);
+    expect(selectTab(ws, ws.tabs[1].id).drawings).toBe(d);
+  });
+  it("sameContent notices a change of drawings", () => {
+    const ws = makeWorkspace(["a"]);
+    expect(sameContent(ws, { ...ws, drawings: d })).toBe(false);
+    expect(sameContent({ ...ws, drawings: d }, { ...ws, drawings: d })).toBe(true);
   });
 });

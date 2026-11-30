@@ -397,3 +397,141 @@ describe("Paint tool", () => {
     expect(screen.getByText(/Unknown colour @nope/)).toBeTruthy();
   });
 });
+
+describe("Pen, Eraser and Text on the canvas", () => {
+  const canvas = () => document.querySelector("canvas") as HTMLCanvasElement;
+  const tool = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+  const clearButton = () => screen.queryByRole("button", { name: /^Clear drawings/ }) as HTMLButtonElement | null;
+  const pointer = (type: "pointerDown" | "pointerMove" | "pointerUp", x: number, y: number) =>
+    fireEvent[type](canvas(), { clientX: x, clientY: y, button: 0, pointerId: 1 });
+  const draw = (...pts: [number, number][]) => {
+    pointer("pointerDown", pts[0][0], pts[0][1]);
+    for (const [x, y] of pts.slice(1)) pointer("pointerMove", x, y);
+    pointer("pointerUp", pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  };
+
+  beforeEach(() => {
+    // NOTE: jsdom has no PointerEvent: a mouse event with a pointer id will do
+    class FakePointerEvent extends MouseEvent {
+      pointerId: number;
+      constructor(type: string, init: MouseEventInit & { pointerId?: number } = {}) {
+        super(type, { bubbles: true, cancelable: true, ...init });
+        this.pointerId = init.pointerId ?? 1;
+      }
+    }
+    vi.stubGlobal("PointerEvent", FakePointerEvent);
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    HTMLElement.prototype.releasePointerCapture = vi.fn();
+    HTMLElement.prototype.hasPointerCapture = vi.fn(() => true);
+  });
+
+  it("Pen draws a stroke (one undo step); Clear drawings and Undo bring it back and forth", () => {
+    render(<App />);
+    tool("Pen");
+    expect(clearButton()!.disabled).toBe(true);
+    draw([10, 10], [20, 25], [40, 30], [60, 70]);
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+    fireEvent.click(button("Undo"));
+    expect(clearButton()!.disabled).toBe(true);
+    fireEvent.click(button("Redo"));
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+    fireEvent.click(clearButton()!);
+    expect(clearButton()!.disabled).toBe(true);
+    fireEvent.click(button("Undo"));
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+  });
+
+  it("a single click with the pen leaves a dot", () => {
+    render(<App />);
+    tool("Pen");
+    draw([30, 30]);
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+  });
+
+  it("Eraser deletes what it passes over, in one step", () => {
+    render(<App />);
+    tool("Pen");
+    draw([100, 100], [140, 100], [180, 100]);
+    draw([100, 200], [140, 200], [180, 200]);
+    expect(clearButton()!.textContent).toBe("Clear drawings · 2");
+    tool("Eraser");
+    draw([100, 100], [140, 100], [180, 100]);
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+    fireEvent.click(button("Undo"));
+    expect(clearButton()!.textContent).toBe("Clear drawings · 2");
+  });
+
+  it("Text opens a box; Enter makes the note; Escape cancels; an empty note is not made", () => {
+    render(<App />);
+    tool("Text");
+    pointer("pointerDown", 50, 50);
+    fireEvent.change(screen.getByLabelText("Note text"), { target: { value: "hello" } });
+    fireEvent.keyDown(screen.getByLabelText("Note text"), { key: "Enter" });
+    expect(screen.queryByLabelText("Note text")).toBeNull();
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+
+    pointer("pointerDown", 300, 300);
+    fireEvent.change(screen.getByLabelText("Note text"), { target: { value: "never" } });
+    fireEvent.keyDown(screen.getByLabelText("Note text"), { key: "Escape" });
+    expect(screen.queryByLabelText("Note text")).toBeNull();
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+
+    pointer("pointerDown", 400, 400);
+    fireEvent.keyDown(screen.getByLabelText("Note text"), { key: "Enter" });
+    expect(clearButton()!.textContent).toBe("Clear drawings · 1");
+  });
+
+  it("clicking a note with the Text tool edits it; emptying it deletes it", () => {
+    render(<App />);
+    tool("Text");
+    pointer("pointerDown", 50, 50);
+    fireEvent.change(screen.getByLabelText("Note text"), { target: { value: "abc" } });
+    fireEvent.keyDown(screen.getByLabelText("Note text"), { key: "Enter" });
+    pointer("pointerDown", 52, 55);
+    expect((screen.getByLabelText("Note text") as HTMLTextAreaElement).value).toBe("abc");
+    fireEvent.change(screen.getByLabelText("Note text"), { target: { value: "" } });
+    fireEvent.keyDown(screen.getByLabelText("Note text"), { key: "Enter" });
+    expect(clearButton()!.disabled).toBe(true);
+  });
+
+  it("Shift+Enter is a new line, not the end of the note", () => {
+    render(<App />);
+    tool("Text");
+    pointer("pointerDown", 50, 50);
+    fireEvent.keyDown(screen.getByLabelText("Note text"), { key: "Enter", shiftKey: true });
+    expect(screen.getByLabelText("Note text")).toBeTruthy();
+  });
+
+  it("drawings are not part of the input text and do not change the shape count", () => {
+    render(<App />);
+    const before = box().value;
+    tool("Pen");
+    draw([10, 10], [60, 60]);
+    expect(box().value).toBe(before);
+    expect(screen.getByText("10 shapes")).toBeTruthy();
+  });
+
+  it("the Share dialog offers Drawings", () => {
+    render(<App />);
+    fireEvent.click(button("Share"));
+    expect(screen.getByRole("checkbox", { name: "Drawings" })).toBeTruthy();
+  });
+});
+
+describe("opening a share link with drawings", () => {
+  it("the page shows the strokes and notes that came in the link", async () => {
+    const { encodeShare, loadShared } = await import("./state/shareState");
+    const code = await encodeShare({
+      text: "1 1",
+      drawings: {
+        strokes: [{ id: 1, pts: [0, 0, 5, 5], color: "red", width: 3, alpha: 1 }],
+        notes: [{ id: 2, x: 1, y: 1, text: "hi", color: "blue", size: 16, bold: false }],
+      },
+    });
+    location.hash = "#" + code;
+    await loadShared();
+    render(<App />);
+    fireEvent.click(screen.getByRole("radio", { name: "Pen" }));
+    expect(screen.getByRole("button", { name: "Clear drawings · 2" })).toBeTruthy();
+  });
+});

@@ -13,11 +13,15 @@ export interface PaintStyle {
   width?: number; // stroke width in px (default 1)
   dash?: number[]; // dash pattern, empty or missing = solid
   fillAlpha?: number; // 0..1, applies to the fill only (default 1)
+  strokeAlpha?: number; // 0..1, applies to the stroke only (default 1)
+  round?: boolean; // round line ends and joins (pen strokes)
 }
 
 export interface TextStyle {
   fill: string;
   align?: "left" | "center";
+  size?: number; // font size in px (default: the settings' font size)
+  bold?: boolean;
 }
 
 export interface Renderer {
@@ -33,13 +37,16 @@ export interface Renderer {
 /* ------------------------------------------------------------------ canvas */
 
 export class CanvasRenderer implements Renderer {
+  private readonly font: string;
+
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
     private readonly w: number,
     private readonly h: number,
-    fontSize: number,
+    private readonly fontSize: number,
   ) {
-    ctx.font = `${fontSize}px "Jetbrains Mono", monospace`;
+    this.font = `${fontSize}px "Jetbrains Mono", monospace`;
+    ctx.font = this.font;
     ctx.textBaseline = "alphabetic";
   }
 
@@ -58,7 +65,11 @@ export class CanvasRenderer implements Renderer {
     ctx.strokeStyle = style.stroke;
     ctx.lineWidth = style.width ?? 1;
     ctx.setLineDash(style.dash ?? []);
+    ctx.lineCap = style.round ? "round" : "butt";
+    ctx.lineJoin = style.round ? "round" : "miter";
+    if (style.strokeAlpha !== undefined) ctx.globalAlpha = style.strokeAlpha;
     ctx.stroke();
+    if (style.strokeAlpha !== undefined) ctx.globalAlpha = 1;
   }
 
   background(color: string): void {
@@ -99,7 +110,10 @@ export class CanvasRenderer implements Renderer {
     const { ctx } = this;
     ctx.fillStyle = style.fill;
     ctx.textAlign = style.align === "center" ? "center" : "left";
+    const custom = style.size !== undefined || style.bold === true;
+    if (custom) ctx.font = `${style.bold ? "bold " : ""}${style.size ?? this.fontSize}px "Jetbrains Mono", monospace`;
     ctx.fillText(s, at.x, at.y);
+    if (custom) ctx.font = this.font;
   }
 }
 
@@ -124,6 +138,8 @@ function attrs(style: PaintStyle): string {
     if (style.dash && style.dash.length > 0) {
       a.push(`stroke-dasharray="${style.dash.join(" ")}"`);
     }
+    if (style.strokeAlpha !== undefined) a.push(`stroke-opacity="${style.strokeAlpha}"`);
+    if (style.round) a.push('stroke-linecap="round"', 'stroke-linejoin="round"');
   }
   return a.join(" ");
 }
@@ -168,8 +184,11 @@ export class SvgRenderer implements Renderer {
 
   text(s: string, at: Point, style: TextStyle): void {
     const anchor = style.align === "center" ? "middle" : "start";
+    const font =
+      (style.size !== undefined ? ` font-size="${style.size}"` : "") +
+      (style.bold ? ' font-weight="bold"' : "");
     this.out.push(
-      `<text x="${n(at.x)}" y="${n(at.y)}" fill="${style.fill}" text-anchor="${anchor}">${escapeXml(s)}</text>`,
+      `<text x="${n(at.x)}" y="${n(at.y)}" fill="${style.fill}" text-anchor="${anchor}"${font}>${escapeXml(s)}</text>`,
     );
   }
 

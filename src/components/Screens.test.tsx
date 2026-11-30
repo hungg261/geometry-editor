@@ -18,6 +18,8 @@ import {
 import { ALL_OFF, DEFAULT_ALGO_OPTIONS } from "../algorithms/algoRegistry";
 import { emptyOverlay } from "../types";
 import { DEFAULT_SETTINGS } from "../state/settings";
+import { NO_DRAWINGS, addNote, addStroke } from "../state/drawings";
+import * as browser from "../state/browser";
 
 afterEach(cleanup);
 
@@ -191,5 +193,93 @@ describe("ImageScreen preview", () => {
   it("has no preview before the canvas has a size", () => {
     show({ w: 0, h: 0 });
     expect(screen.queryByAltText("Preview of the image")).toBeNull();
+  });
+});
+
+describe("ImageScreen without the drawings", () => {
+  const withDrawings = addNote(
+    addStroke(NO_DRAWINGS, { pts: [0, 0, 1, 1], color: "red", width: 4, alpha: 1 }),
+    { x: 0, y: 0, text: "secret note", color: "blue", size: 16, bold: false },
+  );
+  const show = (drawings: typeof NO_DRAWINGS | undefined) =>
+    render(
+      <ImageScreen
+        scene={parseInput("0 0\n4 3")}
+        drawings={drawings}
+        viewport={{ cx: 0, cy: 0, scale: 20 }}
+        size={{ w: 400, h: 300 }}
+        settings={DEFAULT_SETTINGS}
+        overlay={emptyOverlay()}
+        format="svg"
+        onClose={() => {}}
+      />,
+    );
+  const preview = () => decodeURIComponent((screen.getByAltText("Preview of the image") as HTMLImageElement).src.split(",")[1]);
+
+  it("the preview has the drawings, and unticking the box takes them out", () => {
+    show(withDrawings);
+    expect(preview()).toContain("secret note");
+    expect(preview()).toContain("stroke-linecap=\"round\"");
+    const box = screen.getByLabelText(/Include drawings/) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
+    expect(preview()).not.toContain("secret note");
+    expect(preview()).not.toContain("stroke-linecap=\"round\"");
+    fireEvent.click(box);
+    expect(preview()).toContain("secret note");
+  });
+
+  it("the downloaded SVG follows the box too", () => {
+    const saved: string[] = [];
+    const spy = vi.spyOn(browser, "downloadText").mockImplementation((t: string) => void saved.push(t));
+    show(withDrawings);
+    fireEvent.click(screen.getByLabelText(/Include drawings/));
+    fireEvent.click(screen.getByRole("button", { name: "Download SVG" }));
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).not.toContain("secret note");
+    spy.mockRestore();
+  });
+
+  it("there is no box when there is nothing drawn", () => {
+    show(NO_DRAWINGS);
+    expect(screen.queryByLabelText(/Include drawings/)).toBeNull();
+    cleanup();
+    show(undefined);
+    expect(screen.queryByLabelText(/Include drawings/)).toBeNull();
+  });
+});
+
+describe("ExportScreen share code", () => {
+  const scene = parseInput("1 2");
+  it("Copy share code copies a code that Import reads back (every tab)", async () => {
+    const copied: string[] = [];
+    const spy = vi.spyOn(browser, "copyText").mockImplementation(async (t: string) => (copied.push(t), true));
+    const data: ShareData = { text: "b", tabs: ["a", "b"], active: 1 };
+    render(<ExportScreen scene={scene} scenes={[scene, scene]} getShare={() => data} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy share code" }));
+    await waitFor(() => expect(copied).toHaveLength(1));
+    expect(copied[0]).toMatch(/^[zg]=/);
+    expect(await decodeShare(copied[0])).toEqual(data);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Share code copied"));
+    spy.mockRestore();
+  });
+
+  it("says so when the copy fails", async () => {
+    const spy = vi.spyOn(browser, "copyText").mockResolvedValue(false);
+    render(<ExportScreen scene={scene} getShare={() => ({ text: "x" })} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy share code" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/Could not copy/));
+    spy.mockRestore();
+  });
+
+  it("is not offered without a way to make the code", () => {
+    render(<ExportScreen scene={scene} onClose={() => undefined} />);
+    expect(screen.queryByRole("button", { name: "Copy share code" })).toBeNull();
+  });
+
+  it("the text export and its Copy button still work", () => {
+    render(<ExportScreen scene={scene} getShare={() => ({ text: "x" })} onClose={() => undefined} />);
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download file" })).toBeTruthy();
   });
 });

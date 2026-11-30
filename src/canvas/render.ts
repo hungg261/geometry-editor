@@ -6,6 +6,8 @@ import { CanvasRenderer, Renderer } from "./renderer";
 import { Viewport, niceStep, toScreen, toWorld } from "./viewport";
 import { shapeVertices } from "../geometry/shapes";
 import { colorHex, withAlpha } from "../state/colors";
+import { Drawings } from "../state/drawings";
+import { noteLines } from "./drawingHit";
 
 /* NOTE: <<- Summary ->>
  * `renderScene` decides what a Scene (and an algorithm Overlay) looks like and
@@ -90,6 +92,7 @@ export function blend(hex: string, bg: string, t: number): string {
 export interface RenderOptions {
   settings: Settings;
   ghosts?: Ghost[];
+  drawings?: Drawings; // pen strokes and text notes, drawn on top of everything
   overlay?: Overlay;
   hover?: VertexHit | null;
   transparent?: boolean; // leave the background out (PNG with transparency)
@@ -145,6 +148,7 @@ export function renderScene(
   for (const shape of scene.shapes) drawShape(r, shape, px, vp.scale, w, h, pal, settings);
   if (opts.overlay) drawOverlay(r, opts.overlay, px, vp.scale, pal, settings);
   drawVertices(r, scene, px, pal, settings);
+  if (opts.drawings) drawDrawings(r, opts.drawings, px, settings.theme);
 
   const hv = opts.hover;
   const shape = hv ? scene.shapes[hv.shape] : undefined;
@@ -285,6 +289,33 @@ function drawVertices(
     if (shape.kind === "point" && settings.showCoords) {
       drawTag(r, `(${formatNumber(shape.p.x, 4)}, ${formatNumber(shape.p.y, 4)})`, px(shape.p), pal, settings);
     }
+  }
+}
+
+/* NOTE: pen strokes, then text notes (the top-left corner of a note is its anchor) */
+function drawDrawings(
+  r: Renderer,
+  d: Drawings,
+  px: (p: Point) => Point,
+  theme: Theme,
+): void {
+  for (const s of d.strokes) {
+    const pts: Point[] = [];
+    for (let i = 0; i + 1 < s.pts.length; i += 2) pts.push(px({ x: s.pts[i], y: s.pts[i + 1] }));
+    const color = colorHex(s.color, theme);
+    if (pts.length === 1) {
+      r.circle(pts[0], s.width / 2, { fill: color, fillAlpha: s.alpha });
+    } else {
+      r.polyline(pts, false, { stroke: color, width: s.width, strokeAlpha: s.alpha, round: true });
+    }
+  }
+  for (const n of d.notes) {
+    const at = px({ x: n.x, y: n.y });
+    const color = colorHex(n.color, theme);
+    noteLines(n).forEach((line, i) => {
+      if (line === "") return;
+      r.text(line, { x: at.x, y: at.y + n.size * (0.95 + 1.25 * i) }, { fill: color, size: n.size, bold: n.bold });
+    });
   }
 }
 

@@ -1,6 +1,7 @@
 import { ICON_BTN, TEXT_BTN } from "./styles";
+import { TOOLS, Tool } from "../canvas/tools";
 
-export type Tool = "move" | "paint";
+export type { Tool };
 
 interface Props {
   tool: Tool;
@@ -38,12 +39,7 @@ function CanvasToolbar({ tool, onTool, canUndo, canRedo, onUndo, onRedo, onFit }
           Fit
         </button>
         <div role="radiogroup" aria-label="Tool" className="flex gap-1.5">
-          {(
-            [
-              ["move", "Move", "Drag vertices and the view"],
-              ["paint", "Paint", "Click a shape to colour it (Alt-click removes the colour)"],
-            ] as const
-          ).map(([id, name, hint]) => (
+          {TOOLS.map(({ id, name, hint }) => (
             <button
               key={id}
               role="radio"

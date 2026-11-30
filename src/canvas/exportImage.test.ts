@@ -57,7 +57,7 @@ describe("toSvg", () => {
 
   it("transparent leaves the background rect out", () => {
     expect(parse(svg("1 1")).querySelector("rect")).not.toBeNull();
-    const t = parse(svg("1 1", undefined, { transparent: true, fit: false }));
+    const t = parse(svg("1 1", undefined, { drawings: true, transparent: true, fit: false }));
     expect(t.querySelector("rect")).toBeNull();
   });
 
@@ -115,7 +115,7 @@ describe("imageViewport", () => {
   it("uses the current view unless fit is chosen", () => {
     const scene = parseInput("100 100\n110 110");
     expect(imageViewport(scene, DEFAULT_VIEWPORT, W, H, DEFAULT_IMAGE_OPTIONS)).toBe(DEFAULT_VIEWPORT);
-    const fit = imageViewport(scene, DEFAULT_VIEWPORT, W, H, { transparent: false, fit: true });
+    const fit = imageViewport(scene, DEFAULT_VIEWPORT, W, H, { drawings: true, transparent: false, fit: true });
     expect(fit.cx).toBe(105);
     expect(fit.cy).toBe(105);
   });

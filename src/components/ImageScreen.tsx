@@ -3,6 +3,7 @@ import ModalPortal from "./ModalPortal";
 import { Overlay, Scene } from "../types";
 import { tabColor } from "../state/tabColors";
 import { OtherTab } from "../canvas/GeoCanvas";
+import { Drawings } from "../state/drawings";
 import { Settings } from "../state/settings";
 import { Viewport } from "../canvas/viewport";
 import {
@@ -21,6 +22,7 @@ export type ImageFormat = "png" | "svg";
 interface Props {
   scene: Scene;
   others?: OtherTab[]; // the other tabs that are shown on the plane
+  drawings?: Drawings; // pen strokes and text notes
   viewport: Viewport;
   size: { w: number; h: number };
   settings: Settings;
@@ -32,6 +34,7 @@ interface Props {
 function ImageScreen({
   scene,
   others = [],
+  drawings,
   viewport,
   size,
   settings,
@@ -50,6 +53,9 @@ function ImageScreen({
     errors: [],
   };
   const vp = () => imageViewport(extent, viewport, size.w, size.h, opts);
+  // NOTE: with the box ticked off the picture is just the shapes
+  const hasDrawings = drawings !== undefined && (drawings.strokes.length > 0 || drawings.notes.length > 0);
+  const shownDrawings = opts.drawings ? drawings : undefined;
   // NOTE: the preview is the SVG itself (PNG is the same drawing), so what you
   // see is what the file will contain
   const preview = useMemo(
@@ -57,23 +63,23 @@ function ImageScreen({
       ready
         ? "data:image/svg+xml;charset=utf-8," +
           encodeURIComponent(
-            toSvg(scene, imageViewport(extent, viewport, size.w, size.h, opts), size.w, size.h, settings, overlay, opts, ghosts),
+            toSvg(scene, imageViewport(extent, viewport, size.w, size.h, opts), size.w, size.h, settings, overlay, opts, ghosts, shownDrawings),
           )
         : "",
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, scene, others, viewport, size.w, size.h, settings, overlay, opts],
+    [ready, scene, others, shownDrawings, viewport, size.w, size.h, settings, overlay, opts],
   );
 
   const download = async () => {
     if (format === "svg") {
       downloadText(
-        toSvg(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts),
+        toSvg(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts, shownDrawings),
         "geometry.svg",
         "image/svg+xml",
       );
       return;
     }
-    const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts);
+    const blob = await renderPng(scene, vp(), size.w, size.h, settings, overlay, opts, ghosts, shownDrawings);
     if (blob) {
       setError("");
       downloadBlob(blob, "geometry.png");
@@ -114,6 +120,20 @@ function ImageScreen({
         {size.w} × {size.h} pixels
         {format === "png" ? " (the PNG is saved at twice that)" : "; the text stays real text"}.
       </p>
+      {hasDrawings && (
+        <label className={row}>
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={opts.drawings}
+            onChange={(e) => setOpts({ ...opts, drawings: e.target.checked })}
+          />
+          <span className="flex flex-col">
+            <span>Include drawings</span>
+            <span className="text-xs opacity-70">The pen strokes and text notes. Untick to save only the shapes.</span>
+          </span>
+        </label>
+      )}
       <label className={row}>
         <input
           type="checkbox"

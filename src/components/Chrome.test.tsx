@@ -146,10 +146,26 @@ describe("CornerBar", () => {
     const link = screen.getByRole("link", { name: "GitHub" });
     expect(link.getAttribute("href")).toBe(REPO_URL);
     expect(link.getAttribute("rel")).toContain("noreferrer");
-    expect(screen.queryByText("Tips")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Credits" }));
-    expect(screen.getByText("Tips")).toBeTruthy();
+    expect(screen.queryByText("Tips")).toBeNull();
     expect(screen.getByRole("link", { name: "graph_editor" })).toBeTruthy();
+  });
+
+  it("Credits name hungg261 as the author, graph_editor as hungg261's fork, anAcc22's as the original", () => {
+    render(<CornerBar onShare={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Credits" }));
+    expect(screen.getByRole("link", { name: "hungg261" }).getAttribute("href")).toBe("https://github.com/hungg261");
+    expect(screen.getByRole("link", { name: "graph_editor" }).getAttribute("href")).toBe(
+      "https://github.com/hungg261/another_graph_editor",
+    );
+    expect(screen.getByRole("link", { name: "another_graph_editor" }).getAttribute("href")).toBe(
+      "https://github.com/anAcc22/another_graph_editor",
+    );
+    expect(screen.getByRole("link", { name: "Source code" }).getAttribute("href")).toBe(
+      "https://github.com/hungg261/geometry-editor",
+    );
+    expect(document.body.textContent).toContain("personal fork");
+    expect(document.body.textContent).not.toContain("sister project of graph_editor by anAcc22");
   });
 });
 
@@ -159,6 +175,7 @@ describe("CanvasToolbar tools", () => {
     render(
       <CanvasToolbar tool="paint" canUndo={false} canRedo={false} onUndo={vi.fn()} onRedo={vi.fn()} onFit={vi.fn()} onTool={onTool} />,
     );
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Move", "Paint", "Pen", "Eraser", "Text"]);
     expect(screen.getByRole("radio", { name: "Paint" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "Move" }).getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByRole("radio", { name: "Move" }));
