@@ -7,6 +7,16 @@ import { firstCrossing, fraction, isConvexPolygon, polygonCentroid } from "./pol
 import { MAX_TRIANGULATE, triangulate } from "./triangulate";
 import { isLatticePolygon, latticePointsIn, pick } from "./pick";
 import { minkowskiSum } from "./minkowski";
+import {
+  counterClockwise,
+  hullAsPoints,
+  hullAsPolygon,
+  hullOf,
+  mapPolygons,
+  sortByAngle,
+  splitPolygon,
+  trianglesOf,
+} from "./transform";
 import { pointInPolygon } from "./pointInPolygon";
 import { closestPair } from "./closestPair";
 import { MAX_SEGMENTS, segmentCrossings } from "./segmentIntersections";
@@ -55,6 +65,13 @@ export interface AlgoResult {
   lines: string[]; // longer explanation under the toggle
 }
 
+/* NOTE: a button under the result that rewrites the input (see transform.ts) */
+export interface AlgoAction {
+  label: string;
+  hint: string;
+  apply: (scene: Scene, options: AlgoOptions) => string;
+}
+
 export interface AlgoEntry {
   id: AlgoId;
   group: GroupId;
@@ -65,6 +82,7 @@ export interface AlgoEntry {
   option?: { key: keyof AlgoOptions; label: string };
   // NOTE: reads the points as a polygon when there is no polygon (see sceneQuery)
   pointsAsPolygon?: boolean;
+  actions?: AlgoAction[];
   run: (scene: Scene, options: AlgoOptions) => AlgoResult;
 }
 
@@ -78,6 +96,18 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "hull",
     group: "hulls",
+    actions: [
+      {
+        label: "Keep only hull points",
+        hint: "Replace the points by the hull points, counter-clockwise",
+        apply: (sc, o) => hullAsPoints(sc, pointsOf(sc), o.hullKeepCollinear),
+      },
+      {
+        label: "Hull as polygon",
+        hint: "Replace the points by one polygon (G) through the hull",
+        apply: (sc, o) => hullAsPolygon(sc, pointsOf(sc), o.hullKeepCollinear),
+      },
+    ],
     name: "Convex hull",
     keywords: ["hull", "convex", "andrew", "graham", "monotone", "boundary"],
     gate: (s) => (pointsOf(s).length < 1 ? "Needs at least one point" : undefined),
@@ -100,6 +130,13 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "area",
     group: "hulls",
+    actions: [
+      {
+        label: "Make counter-clockwise",
+        hint: "Reverse every clockwise polygon (or the point list)",
+        apply: (sc) => mapPolygons(sc, counterClockwise),
+      },
+    ],
     pointsAsPolygon: true,
     name: "Polygon area",
     keywords: ["area", "polygon", "shoelace", "orientation", "cw", "ccw", "simple"],
@@ -209,6 +246,13 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "convexity",
     group: "polygon",
+    actions: [
+      {
+        label: "Make it convex",
+        hint: "Keep only the vertices on the hull, counter-clockwise",
+        apply: (sc) => mapPolygons(sc, hullOf),
+      },
+    ],
     pointsAsPolygon: true,
     name: "Is it convex?",
     keywords: ["convex", "concave", "reflex", "turn", "polygon", "check"],
@@ -235,6 +279,13 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "simplicity",
     group: "polygon",
+    actions: [
+      {
+        label: "Reorder by angle",
+        hint: "Sort the vertices by angle around their average; the result is simple",
+        apply: (sc) => mapPolygons(sc, sortByAngle),
+      },
+    ],
     pointsAsPolygon: true,
     name: "Is it simple?",
     keywords: ["simple", "self", "intersect", "crossing", "polygon", "check"],
@@ -305,6 +356,13 @@ export const ALGOS: AlgoEntry[] = [
   {
     id: "triangulation",
     group: "polygon",
+    actions: [
+      {
+        label: "Replace with triangles",
+        hint: "Replace the first polygon by its triangles",
+        apply: (sc) => splitPolygon(sc, trianglesOf),
+      },
+    ],
     pointsAsPolygon: true,
     name: "Triangulation",
     keywords: ["triangulate", "triangles", "ear", "clipping", "diagonal", "polygon"],

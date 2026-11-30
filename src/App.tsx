@@ -233,6 +233,7 @@ function App() {
               results={run.results}
               onChange={setAlgoOn}
               onOptions={setAlgoOptions}
+              onApply={(t) => d.set(t)}
               focusSearch={focusSearch}
               onFocused={onSearchFocused}
             />

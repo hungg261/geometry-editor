@@ -35,6 +35,7 @@ interface Props {
   results: Partial<Record<AlgoId, AlgoResult>>;
   onChange: (on: AlgoOn) => void;
   onOptions: (o: AlgoOptions) => void;
+  onApply: (text: string) => void; // a result button rewrote the input
   focusSearch: boolean; // Ctrl+K asked for the search box
   onFocused: () => void;
 }
@@ -48,6 +49,7 @@ function AlgoPanel({
   results,
   onChange,
   onOptions,
+  onApply,
   focusSearch,
   onFocused,
 }: Props) {
@@ -205,6 +207,26 @@ function AlgoPanel({
                           onOptions({ ...options, [a.option!.key]: v })
                         }
                       />
+                    )}
+
+                    {isOn && !gated && a.actions && (
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        {a.actions.map((act) => (
+                          <button
+                            key={act.label}
+                            className="underline decoration-dotted hover:opacity-70 disabled:opacity-40 disabled:no-underline"
+                            title={
+                              scene.errors.length > 0
+                                ? "Fix the errors in the input first"
+                                : act.hint
+                            }
+                            disabled={scene.errors.length > 0}
+                            onClick={() => onApply(act.apply(scene, options))}
+                          >
+                            {act.label}
+                          </button>
+                        ))}
+                      </div>
                     )}
 
                     {isOn && result && (
