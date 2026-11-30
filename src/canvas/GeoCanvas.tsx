@@ -36,6 +36,7 @@ interface Props {
   onViewport: (vp: Viewport) => void;
   settings: Settings;
   overlay?: Overlay;
+  skipInitialFit?: boolean; // the given viewport is wanted (a shared link)
   onDragStart: () => void;
   onMoveVertex: (ref: SrcRef, p: Point) => void;
   onDragEnd: () => void;
@@ -86,7 +87,7 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
   }));
 
   // NOTE: fit once when the size is first known, and when the first shape appears
-  const fitted = useRef(false);
+  const fitted = useRef(props.skipInitialFit ?? false);
   const hadShapes = useRef(false);
   useEffect(() => {
     if (size.w <= 0 || size.h <= 0) return;

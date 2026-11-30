@@ -9,8 +9,13 @@ import {
 import GeoCanvas, { GeoCanvasHandle } from "./canvas/GeoCanvas";
 import { DEFAULT_VIEWPORT, Viewport } from "./canvas/viewport";
 import AlgoPanel from "./components/AlgoPanel";
+import ExportScreen from "./components/ExportScreen";
+import ImageScreen from "./components/ImageScreen";
+import ImportScreen from "./components/ImportScreen";
 import InputPanel from "./components/InputPanel";
 import SettingsPanel from "./components/SettingsPanel";
+import ShareScreen from "./components/ShareScreen";
+import { DEFAULT_TEXT } from "./components/examples";
 import {
   ALL_OFF,
   AlgoOn,
@@ -18,33 +23,51 @@ import {
   DEFAULT_ALGO_OPTIONS,
   runAlgos,
 } from "./algorithms/algoRegistry";
-import { DEFAULT_TEXT } from "./components/examples";
 import { parseInput } from "./input/parseInput";
 import { setVertex } from "./input/serializeInput";
 import { getHistoryVersion, subscribeHistory } from "./state/history";
 import { Settings, loadSettings, saveSettings } from "./state/settings";
+import {
+  ShareData,
+  ShareParts,
+  buildShareData,
+  decodeShare,
+  extractCode,
+  getShared,
+} from "./state/shareState";
 import { TextDoc } from "./state/textDoc";
 import { Point, SrcRef } from "./types";
 
+type Modal = "share" | "import" | "export" | "image" | null;
+
 function App() {
-  const [text, setText] = useState(DEFAULT_TEXT);
-  const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [viewport, setViewport] = useState<Viewport>(DEFAULT_VIEWPORT);
+  const [initial] = useState(getShared);
+  const [text, setText] = useState(initial?.text ?? DEFAULT_TEXT);
+  const [settings, setSettings] = useState<Settings>(
+    () => initial?.settings ?? loadSettings(),
+  );
+  const [viewport, setViewport] = useState<Viewport>(
+    initial?.viewport ?? DEFAULT_VIEWPORT,
+  );
+  const [algoOn, setAlgoOn] = useState<AlgoOn>(initial?.algos?.on ?? ALL_OFF);
+  const [algoOptions, setAlgoOptions] = useState<AlgoOptions>(
+    initial?.algos?.options ?? DEFAULT_ALGO_OPTIONS,
+  );
+  const [modal, setModal] = useState<Modal>(null);
   const canvas = useRef<GeoCanvasHandle>(null);
 
+  // NOTE: settings that came with a link are used for this visit only; they
+  // are saved only once the user changes something
+  const linkSettings = useRef<Settings | undefined>(initial?.settings);
+
   const doc = useRef<TextDoc>();
-  if (!doc.current) doc.current = new TextDoc(DEFAULT_TEXT, setText);
+  if (!doc.current) doc.current = new TextDoc(initial?.text ?? DEFAULT_TEXT, setText);
   const d = doc.current;
 
   // NOTE: re-render when the history changes (the Undo / Redo buttons)
   useSyncExternalStore(subscribeHistory, getHistoryVersion);
 
   const scene = useMemo(() => parseInput(text), [text]);
-
-  const [algoOn, setAlgoOn] = useState<AlgoOn>(ALL_OFF);
-  const [algoOptions, setAlgoOptions] = useState<AlgoOptions>(
-    DEFAULT_ALGO_OPTIONS,
-  );
   const run = useMemo(
     () => runAlgos(scene, algoOn, algoOptions),
     [scene, algoOn, algoOptions],
@@ -52,12 +75,44 @@ function App() {
 
   useEffect(() => {
     document.documentElement.className = settings.theme;
-    saveSettings(settings);
+    if (settings !== linkSettings.current) saveSettings(settings);
   }, [settings]);
+
+  // NOTE: an opened link or import replaces the input as one undo step
+  const applyData = useCallback(
+    (data: ShareData) => {
+      d.set(data.text);
+      if (data.settings) {
+        linkSettings.current = data.settings;
+        setSettings(data.settings);
+      }
+      if (data.algos) {
+        setAlgoOn(data.algos.on);
+        setAlgoOptions(data.algos.options);
+      }
+      if (data.viewport) setViewport(data.viewport);
+      else setTimeout(() => canvas.current?.fit(), 0);
+    },
+    [d],
+  );
+
+  useEffect(() => {
+    const onHash = async () => {
+      const code = extractCode(location.hash.slice(1));
+      if (code === null) return;
+      const data = await decodeShare(code);
+      history.replaceState(null, "", location.pathname + location.search);
+      if (data) applyData(data);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [applyData]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      // NOTE: inside a dialog the text box keeps its own undo
+      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
       const k = e.key.toLowerCase();
       if (k === "z" && !e.shiftKey) {
         e.preventDefault();
@@ -75,6 +130,10 @@ function App() {
     (ref: SrcRef, p: Point) => d.dragMove(setVertex(d.text, ref, p)),
     [d],
   );
+
+  const close = useCallback(() => setModal(null), []);
+  const getShareData = (parts: ShareParts): ShareData =>
+    buildShareData({ text: d.text, viewport, settings, algoOn, algoOptions }, parts);
 
   const btn =
     "rounded border border-border bg-block px-2 py-1 text-sm hover:bg-tab-hover disabled:opacity-40 disabled:hover:bg-block";
@@ -103,7 +162,20 @@ function App() {
           <button className={btn} disabled={!d.canRedo} onClick={() => d.redo()}>
             Redo
           </button>
-          <span className="ml-auto text-xs text-placeholder">
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+          <button className={btn} onClick={() => setModal("share")}>
+            Share
+          </button>
+          <button className={btn} onClick={() => setModal("import")}>
+            Import
+          </button>
+          <button className={btn} onClick={() => setModal("export")}>
+            Export
+          </button>
+          <button className={btn} onClick={() => setModal("image")}>
+            Image
+          </button>
+          <span className="ml-auto hidden text-xs text-placeholder xl:inline">
             Drag a vertex to move it · drag empty space to pan · wheel to zoom
           </span>
         </div>
@@ -115,6 +187,7 @@ function App() {
             onViewport={setViewport}
             settings={settings}
             overlay={run.overlay}
+            skipInitialFit={initial?.viewport !== undefined}
             onDragStart={() => d.dragStart()}
             onMoveVertex={onMoveVertex}
             onDragEnd={() => d.dragEnd()}
@@ -140,6 +213,20 @@ function App() {
           }
         />
       </aside>
+
+      {modal === "share" && <ShareScreen getData={getShareData} onClose={close} />}
+      {modal === "import" && <ImportScreen onImport={applyData} onClose={close} />}
+      {modal === "export" && <ExportScreen scene={scene} onClose={close} />}
+      {modal === "image" && (
+        <ImageScreen
+          scene={scene}
+          viewport={viewport}
+          size={canvas.current?.size() ?? { w: 0, h: 0 }}
+          settings={settings}
+          overlay={run.overlay}
+          onClose={close}
+        />
+      )}
     </div>
   );
 }

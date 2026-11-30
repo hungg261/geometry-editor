@@ -64,6 +64,7 @@ export interface RenderOptions {
   settings: Settings;
   overlay?: Overlay;
   hover?: VertexHit | null;
+  transparent?: boolean; // leave the background out (PNG with transparency)
 }
 
 const overlayColor = (c: OverlayColor, p: Palette): string => p[c];
@@ -81,8 +82,10 @@ export function drawScene(
   const px = (p: Point) => toScreen(vp, w, h, p);
 
   ctx.save();
-  ctx.fillStyle = pal.bg;
-  ctx.fillRect(0, 0, w, h);
+  if (!opts.transparent) {
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+  }
   ctx.font = `${settings.fontSize}px "Jetbrains Mono", monospace`;
   ctx.textBaseline = "alphabetic";
 
