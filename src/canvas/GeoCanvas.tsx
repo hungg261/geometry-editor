@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { Overlay, Point, Scene, SrcRef } from "../types";
+import type { Pick } from "../state/picks";
 import { Settings } from "../state/settings";
 import { degenerateMove, sceneBBox, shapeVertices } from "../geometry/shapes";
 import { VertexHit, hitGhost, hitShape, hitVertex } from "./hitTest";
@@ -59,6 +60,7 @@ interface Props {
   // Text: a note was written (id set when an old one was edited; empty text deletes it)
   onNote?: (n: { id?: number; x: number; y: number; text: string }) => void;
   onPaint?: (shape: number, alt: boolean) => void; // Paint tool: a click on a shape
+  onPick?: (p: Pick) => void; // Move tool, Shift+click: a vertex or a shape
   viewport: Viewport;
   onViewport: (vp: Viewport) => void;
   settings: Settings;
@@ -273,6 +275,20 @@ const GeoCanvas = forwardRef<GeoCanvasHandle, Props>(function GeoCanvas(
         setEditing({ x: w.x, y: w.y, text: "", ...style });
       }
       e.preventDefault(); // NOTE: keep the focus for the box that opens
+      return;
+    }
+    if (e.shiftKey && (tool === "move" || tool === undefined)) {
+      // NOTE: Shift+click picks (a vertex, else a shape); it never drags or pans
+      const v = hitVertex(sc, vp, sz.w, sz.h, s.x, s.y);
+      if (v) {
+        live.current.onPick?.({ shape: v.shape, kind: sc.shapes[v.shape].kind, n: sc.shapes.length, vertex: v.vertex });
+        return;
+      }
+      const body = hitShape(sc, vp, sz.w, sz.h, s.x, s.y);
+      if (body !== null) {
+        const kind = sc.shapes[body].kind;
+        live.current.onPick?.({ shape: body, kind, n: sc.shapes.length, vertex: kind === "point" ? 0 : undefined });
+      }
       return;
     }
     if (live.current.tool === "paint") {

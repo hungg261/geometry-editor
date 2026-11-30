@@ -1,4 +1,4 @@
-import { Overlay, Point, Scene, emptyOverlay } from "../types";
+import { Overlay, Point, Scene, emptyOverlay, mergeOverlays } from "../types";
 import { formatNumber } from "../input/serializeInput";
 import { allInts, dist } from "../geometry/vec";
 import { convexHull, perimeter, signedArea2 } from "./convexHull";
@@ -903,7 +903,7 @@ export function runAlgos(
   on: AlgoOn,
   options: AlgoOptions,
 ): RunOutput {
-  const overlay = emptyOverlay();
+  const parts: Overlay[] = [];
   const results: Partial<Record<AlgoId, AlgoResult>> = {};
   for (const algo of ALGOS) {
     if (!on[algo.id]) continue;
@@ -915,10 +915,7 @@ export function runAlgos(
     const r = algo.run(scene, options);
     if (algo.pointsAsPolygon && pointsActAsPolygon(scene)) r.lines.unshift(POINTS_NOTE);
     results[algo.id] = r;
-    overlay.polygons.push(...r.overlay.polygons);
-    overlay.segments.push(...r.overlay.segments);
-    overlay.circles.push(...r.overlay.circles);
-    overlay.points.push(...r.overlay.points);
+    parts.push(r.overlay);
   }
-  return { overlay, results };
+  return { overlay: mergeOverlays(...parts), results };
 }

@@ -87,6 +87,9 @@ export interface Overlay {
   segments: { a: Point; b: Point; color: OverlayColor; dashed?: boolean }[];
   polygons: { pts: Point[]; color: OverlayColor; fill?: boolean }[];
   circles: { c: Point; r: number; color: OverlayColor; dashed?: boolean }[];
+  // NOTE: drawn faint: whole lines through a and b, and curves y = poly(x)
+  lines?: { a: Point; b: Point; color: OverlayColor }[];
+  graphs?: { coeffs: number[]; color: OverlayColor }[]; // coeffs[k] is the factor of x^k
 }
 
 export const emptyOverlay = (): Overlay => ({
@@ -95,6 +98,21 @@ export const emptyOverlay = (): Overlay => ({
   polygons: [],
   circles: [],
 });
+
+/* NOTE: several overlays drawn together */
+export const mergeOverlays = (...list: (Overlay | undefined)[]): Overlay => {
+  const out = emptyOverlay();
+  for (const o of list) {
+    if (!o) continue;
+    out.points.push(...o.points);
+    out.segments.push(...o.segments);
+    out.polygons.push(...o.polygons);
+    out.circles.push(...o.circles);
+    if (o.lines?.length) (out.lines ??= []).push(...o.lines);
+    if (o.graphs?.length) (out.graphs ??= []).push(...o.graphs);
+  }
+  return out;
+};
 
 export interface ParseError {
   line: number; // 0-based

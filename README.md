@@ -211,7 +211,8 @@ Letters work when the cursor is not in a text box and no dialog is open. **Short
 | --- | --- |
 | `V` `B` `P` `E` `T` | **Move**, **Paint**, **Pen**, **Eraser**, **Text** |
 | `Alt+1` … `Alt+5` | The same five tools, also while typing |
-| `Esc` | Back to **Move** |
+| `Esc` | Clears the picked items (below), otherwise back to **Move** |
+| **Shift**+click | **Move** tool: pick a point or a shape and see facts about it (below) |
 | `F` | **Fit** |
 | `+` `-` | Zoom in / out (also the **+** / **−** buttons beside **Fit**) |
 | `[` and `]` | Previous / next tab (wraps around) |
@@ -257,9 +258,42 @@ A drawing is saved in a **Share** link when you tick **Drawings**; at most 500 s
 | Drag a vertex | Moves it: a point, an end of a segment / line / ray, a polygon corner or a circle's centre. It is one **Undo** step. An end of a line / ray cannot be dropped on its other end |
 | **Alt** while dragging | Drag freely instead of snapping |
 | **Fit** (the first button above the canvas) | Show the whole drawing (it also fits once when the first shape appears; opening another tab keeps your view) |
+| **Shift**+click | Picks a vertex or a shape and shows facts about it (**Picking**, below) |
 | Hover a vertex | Shows its coordinates (a label that would pass the right edge is drawn to the left of its point) |
 
 The y axis points **up**, as in a maths book (not down as on a screen).
+
+### Picking
+
+With the **Move** tool, **Shift**+click a vertex to pick it as a point, or a shape's body to pick the whole shape;
+click a picked item again to let go. A card in the corner of the canvas tells what the picks say (**Copy** copies
+it, **✕** or `Esc` clears the picks). The picks are numbered on the plane, are never part of the input text and
+are not in a saved image; adding or removing a shape clears them. Whole-number input is exact.
+
+| Picked | The card tells |
+| --- | --- |
+| 1 point | Its coordinates |
+| 2 points | The line through them (faint on the plane) as `y = ax + b` and `ax + by = c`, `Δ`, `d`, `d²`, direction, midpoint, the perpendicular bisector, lattice points on the segment |
+| 3 points | `CCW` / `CW` / `collinear`, the angle ∠ABC at the second pick (with dot and cross), the triangle's `2S`, the circumcircle, and a faint curve through them (a line or a parabola) |
+| 4 points | The polygon in pick order: `2S` or `S`, orientation, convex, simple; a faint cubic through them |
+| 5 or more points | The same polygon facts, and whether they all lie on one line or one circle (no curve: it would only wiggle) |
+| 1 line / ray / segment | Its equations, direction and, for a segment, its length |
+| 1 circle / polygon | The circle's equation, area and circumference; the polygon's `2S`, perimeter, orientation, convex, simple |
+| 2 lines / rays / segments | The angle between them, and whether they meet (at an exact point), are parallel, on one line or overlap |
+| a point and a line / ray / segment | Which side it is on, its distance, the closest point |
+| a point and a circle / polygon | In, on or out, and the distance |
+| a line / ray / segment and a circle | The intersection points, or tangent |
+| 2 circles | How they sit and where they meet |
+
+Any other mix says what it can pick. At most 200 items can be picked.
+
+<p align="center">
+    <img src="screenshots/picking.png?" />
+</p>
+
+<p align="center">
+<em>Shift+Click Picking: Orientation, Angle, Circumcircle &amp; Quadratic Curve</em>
+</p>
 
 ### Modes
 
