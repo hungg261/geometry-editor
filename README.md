@@ -16,6 +16,7 @@ share-link idea.
 | **Canvas** | Grid and axes, zoom at the cursor, pan, **Fit**, drag any vertex (the text updates), snap to integers |
 | **Layout** | The same three-column layout as graph_editor: input on the left, the canvas in the middle, **Modes / Algos / Appearance** on the right, **Import / Export / Download** under the canvas, **Share** and **Credits** in the bottom-left corner |
 | **Algorithms** | 22 algorithms in six groups, with search; an algorithm that would show nothing is struck through and says why |
+| **Build…** | Makes a new case out of the current tab (hull, triangles, Minkowski sum, overlap, centroid, enclosing circle, rectangle, translate, rotate, scale, reflect) |
 | **Tabs** | Several test cases (tabs), all drawn on the same plane; algorithms, drag and the text box work on the active tab |
 | **Undo** | **Undo** / **Redo** for typing, examples, imports, tab changes and whole drags |
 | **Share / Export** | Share links and codes, **Import**, export as contest input, PNG / SVG download |
@@ -47,7 +48,7 @@ The keyword letter is not case sensitive. A bad line is reported as
 drawn. If an `n` / `G n` block has a bad or missing line, the error is put on
 the header line and the block stops at the bad line.
 
-**Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors. **Init** and **Random** at the top of the left column start a case for you (below).
+**Clear** under the box empties it (**Undo** brings it back). Under the box you also see how many shapes were read, or the errors. **Init** at the top of the left column and **Build…** / **Random** beside **Clear** start a case for you (below).
 
 ## Init and Random
 
@@ -77,6 +78,32 @@ the dialogs and the quick **Random** press can put the result into **This tab** 
 named under the fields and disables **Generate**; coordinates above 4.7·10⁷ get a warning (exact arithmetic
 stops being guaranteed), and above 10⁹ they are refused. Limits: 10000 points, 2000 segments, circles or
 polygon corners (1000 for a convex polygon).
+
+## Build from…
+
+**Build…** (beside **Clear**) opens **Build from…**: a new case made out of the current tab. Pick a
+transformation under **Make**, fill in its numbers if it has any, and look at the preview and the notes. Then
+**Open in new tab** puts the result into a new tab (this one stays as it is), or **Replace this tab** puts it in
+place of the text (**Undo** brings the old text back). The result stands alone: it holds only what the
+transformation made, except for the moves, which carry every shape.
+
+| Make | Result |
+| --- | --- |
+| **Convex hull → polygon** | One polygon through the hull of every vertex in the tab |
+| **Triangulation → triangles** | The first polygon (simple, up to 500 vertices) as `n − 2` triangles |
+| **Minkowski sum → polygon** | The sum of the first two polygons, which must be convex |
+| **Overlap of two polygons → polygon** | The common part of the first two convex polygons (needs an area) |
+| **Centroid → point** | The centre of mass of the first polygon |
+| **Smallest enclosing circle → circle** | The circle around every vertex |
+| **Minimum-area rectangle → polygon** | The smallest enclosing rectangle of every vertex |
+| **Translate** | Every shape moved by **dx**, **dy** |
+| **Rotate about the origin** | Every shape turned counter-clockwise by **Degrees**; multiples of 90 stay exact |
+| **Scale from the origin** | Every coordinate and radius times **Factor** (not 0; a negative factor also turns the picture over) |
+| **Reflect over the x axis / the y axis / y = x / y = −x** | Every shape mirrored |
+
+Labels of points, segments, lines, rays and circles are kept by the moves. The text is written again in keyword
+form, so comments and blank lines are not carried over. A tab with errors, or an empty one, cannot be used (the
+reason is shown), and a result of more than 5000 shapes is refused.
 
 ## Tabs
 
@@ -301,7 +328,7 @@ any static host serving `dist/` will do.
 
 | Folder | What is in it |
 | --- | --- |
-| `src/input/` | `parseInput` (text → scene), `serializeInput` (rewrite a vertex), `exportInput` |
+| `src/input/` | `parseInput` (text → scene), `serializeInput` (rewrite a vertex), `exportInput`, `buildFrom` (the Build… transformations) |
 | `src/geometry/` | Vector maths with exact orientation tests, shape helpers |
 | `src/algorithms/` | The algorithms, `algoRegistry.ts` (data for the panel) and `algoInfo.ts` (help text) |
 | `src/canvas/` | Viewport maths, hit testing, and rendering: `renderScene` draws through a `Renderer`, with one back end for the canvas / PNG and one for SVG, so they cannot drift apart |

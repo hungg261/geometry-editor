@@ -10,6 +10,7 @@ function setup(text: string) {
   const onEdit = vi.fn();
   const onClear = vi.fn();
   const onRandom = vi.fn();
+  const onBuild = vi.fn();
   const onRandomSettings = vi.fn();
   const scene = parseInput(text);
   render(
@@ -19,11 +20,12 @@ function setup(text: string) {
       shapeCount={scene.shapes.length}
       onEdit={onEdit}
       onClear={onClear}
+      onBuild={onBuild}
       onRandom={onRandom}
       onRandomSettings={onRandomSettings}
     />,
   );
-  return { onEdit, onClear, onRandom, onRandomSettings };
+  return { onEdit, onClear, onBuild, onRandom, onRandomSettings };
 }
 
 describe("InputPanel Random", () => {
@@ -35,6 +37,15 @@ describe("InputPanel Random", () => {
     fireEvent.click(screen.getByRole("button", { name: "Random settings" }));
     expect(onRandomSettings).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+  });
+
+  it("Build… sits between Clear and Random", () => {
+    const { onBuild } = setup("1 1");
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names.indexOf("Clear")).toBeLessThan(names.indexOf("Build…"));
+    expect(names.indexOf("Build…")).toBeLessThan(names.indexOf("Random"));
+    fireEvent.click(screen.getByRole("button", { name: "Build…" }));
+    expect(onBuild).toHaveBeenCalledTimes(1);
   });
 
   it("Random works on an empty box too", () => {

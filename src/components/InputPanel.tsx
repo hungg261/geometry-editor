@@ -7,6 +7,7 @@ interface Props {
   shapeCount: number;
   onEdit: (text: string) => void;
   onClear: () => void;
+  onBuild: () => void; // the Build… dialog
   onRandom: () => void; // make a case at once with the saved settings
   onRandomSettings: () => void; // the gear
 }
@@ -26,6 +27,7 @@ function InputPanel({
   shapeCount,
   onEdit,
   onClear,
+  onBuild,
   onRandom,
   onRandomSettings,
 }: Props) {
@@ -67,6 +69,9 @@ function InputPanel({
       <div className="flex justify-between">
         <button className={BTN_CLEAR} onClick={onClear} disabled={text === ""}>
           Clear
+        </button>
+        <button className={BTN_CLEAR} onClick={onBuild} title="Make a new case out of this tab">
+          Build…
         </button>
         <div className="inline-flex">
           <button
