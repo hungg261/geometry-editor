@@ -138,13 +138,13 @@ function AlgoPanel({
             Restore {restore.length}
           </button>
         )}
-        <button
-          className={`ml-auto ${LINK}`}
-          onClick={() => updateGroups(setAllGroups(allLabel === "Expand all"))}
-        >
-          {allLabel}
-        </button>
       </div>
+      <button
+        className={`self-end text-xs font-light text-border-hover ${LINK}`}
+        onClick={() => updateGroups(setAllGroups(allLabel === "Expand all"))}
+      >
+        {allLabel}
+      </button>
 
       {GROUPS.map((g) => {
         const entries = visible.filter((a) => a.group === g.id);
